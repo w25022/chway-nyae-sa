@@ -113,9 +113,8 @@ export default function App() {
           <div>
             <h3>{planDay} ကြိုထည့်ရန်</h3>
             <div className="row">
-              <select value={planForm.kind} onChange={(e) => setPlanForm({ ...planForm, kind: e.target.value })}>
-                <option value="shift">Shift</option><option value="day_off">休み希望</option>
-              </select>
+              <button onClick={() => setPlanForm({ ...planForm, kind: 'shift' })} style={planForm.kind === 'shift' ? { background: '#2563eb', color: '#fff' } : {}}>Shift ကြိုထည့်မယ်</button>
+              <button onClick={() => setPlanForm({ ...planForm, kind: 'day_off' })} style={planForm.kind === 'day_off' ? { background: '#db2777', color: '#fff' } : {}}>休み希望 (နားချင်တဲ့ရက်)</button>
               {planForm.kind === 'shift' && <>
                 <input type="time" step="1" value={planForm.start_time} onChange={(e) => setPlanForm({ ...planForm, start_time: e.target.value })} />
                 <input type="time" step="1" value={planForm.end_time} onChange={(e) => setPlanForm({ ...planForm, end_time: e.target.value })} />
