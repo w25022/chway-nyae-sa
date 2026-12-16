@@ -7,19 +7,22 @@ const local = {
   set(k, v) { localStorage.setItem('wh_' + k, JSON.stringify(v)) },
 }
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
-const localKey = (t) => t === 'shift_patterns' ? 'patterns' : t === 'plan_entries' ? 'plans' : 'shifts'
+const localKey = (t) => t === 'shift_patterns' ? 'patterns' : t === 'plan_entries' ? 'plans' : t === 'jobs' ? 'jobs' : 'shifts'
 
 export default function App() {
   const [shifts, setShifts] = useState(() => local.get('shifts', []))
   const [patterns, setPatterns] = useState(() => local.get('patterns', []))
   const [plans, setPlans] = useState(() => local.get('plans', []))
+  const [jobs, setJobs] = useState(() => local.get('jobs', [{ id: 'default', name: 'အလုပ် 1', rate: 1150 }]))
+  const [jobForm, setJobForm] = useState({ name: '', rate: 1150 })
+  const [clockJob, setClockJob] = useState('default')
   const [settings, setSettings] = useState(() => local.get('settings', { hourly_rate: 1150, late_night_bonus: 0.25, weekly_cap_hours: 28 }))
   const [month, setMonth] = useState(todayStr().slice(0, 7))
   const [now, setNow] = useState(new Date())
-  const [form, setForm] = useState({ work_date: todayStr(), start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0 })
+  const [form, setForm] = useState({ work_date: todayStr(), start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
   const [pat, setPat] = useState({ name: '', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0 })
   const [planDay, setPlanDay] = useState(null)
-  const [planForm, setPlanForm] = useState({ kind: 'shift', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0 })
+  const [planForm, setPlanForm] = useState({ kind: 'shift', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
 
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t) }, [])
 
@@ -34,7 +37,7 @@ export default function App() {
   function saveSettings(s) { setSettings(s); local.set('settings', s) }
 
   const open = shifts.find((s) => !s.end_time)
-  async function clockIn() { await addRow('shifts', { work_date: todayStr(), start_time: nowTime(), end_time: null, break_minutes: 0 }, setShifts) }
+  async function clockIn() { await addRow('shifts', { work_date: todayStr(), start_time: nowTime(), end_time: null, break_minutes: 0, job_id: clockJob }, setShifts) }
   async function clockOut() {
     if (!open) return
     const end = nowTime()
@@ -44,10 +47,15 @@ export default function App() {
   const capSec = settings.weekly_cap_hours * 3600
   const roll = useMemo(() => rolling7(shifts), [shifts])
   const monthShifts = shifts.filter((s) => s.work_date.startsWith(month))
-  const monthPay = payFor(monthShifts, settings.hourly_rate, settings.late_night_bonus)
+  const jobRate = (id) => jobs.find((j) => j.id === id)?.rate ?? settings.hourly_rate
+  const jobName = (id) => jobs.find((j) => j.id === id)?.name ?? 'အလုပ် 1'
+  const payByJob = (list) => jobs.map((j) => ({ job: j, ...payFor(list.filter((x) => (x.job_id || 'default') === j.id), j.rate, settings.late_night_bonus) }))
+  const monthByJob = payByJob(monthShifts)
+  const monthPay = { paid: monthByJob.reduce((a, x) => a + x.paid, 0), late: monthByJob.reduce((a, x) => a + x.late, 0), pay: monthByJob.reduce((a, x) => a + x.pay, 0) }
   const monthPlans = plans.filter((p) => p.plan_date.startsWith(month))
-  const planRows = plans.filter((p) => p.kind === 'shift').map((p) => ({ work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes }))
-  const projected = payFor([...monthShifts, ...planRows.filter((p) => p.work_date.startsWith(month))], settings.hourly_rate, settings.late_night_bonus)
+  const planRows = plans.filter((p) => p.kind === 'shift').map((p) => ({ work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes, job_id: p.job_id || 'default' }))
+  const projectedByJob = payByJob([...monthShifts, ...planRows.filter((p) => p.work_date.startsWith(month))])
+  const projected = { paid: projectedByJob.reduce((a, x) => a + x.paid, 0), pay: projectedByJob.reduce((a, x) => a + x.pay, 0) }
   const projectedRoll = rolling7([...shifts, ...planRows])
 
   const [y, m] = month.split('-').map(Number)
@@ -68,6 +76,7 @@ export default function App() {
         </div>
         {projectedRoll.worst > capSec && <div className="bad">⚠ ကြိုထည့်ထားတဲ့ shift တွေအတိုင်းဆို 7 ရက် cap ကျော်မယ် ({fmtDur(projectedRoll.worst)})</div>}
         <div className="clock">{now.toTimeString().slice(0, 8)}</div>
+        {!open && jobs.length > 1 && <div className="row">{jobs.map((j) => <button key={j.id} onClick={() => setClockJob(j.id)} style={clockJob === j.id ? { background: '#2563eb', color: '#fff' } : {}}>{j.name}</button>)}</div>}
         {open
           ? <button className="big" onClick={clockOut}>အလုပ်ပြီးပြီ ({open.start_time} က စတာ)</button>
           : <button className="big" onClick={clockIn}>အလုပ်စပြီ</button>}
@@ -76,6 +85,7 @@ export default function App() {
       <section className="card">
         <h2>Shift ကိုယ်တိုင်ထည့်ရန်</h2>
         <div className="row">
+          {jobs.length > 1 && <select value={form.job_id} onChange={(e) => setForm({ ...form, job_id: e.target.value })}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>}
           <input type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} />
           <input type="time" step="1" value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} />
           <input type="time" step="1" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} />
@@ -85,7 +95,7 @@ export default function App() {
         <p>ကြာချိန်: {fmtDur(shiftCalc(form.start_time, form.end_time, form.break_minutes).paid)}</p>
         <ul>
           {[...monthShifts].sort((a, b) => a.work_date.localeCompare(b.work_date)).map((s) => (
-            <li key={s.id}>{s.work_date} {s.start_time}–{s.end_time || '…'} ({s.end_time ? fmtDur(shiftCalc(s.start_time, s.end_time, s.break_minutes).paid) : 'လုပ်နေဆဲ'})
+            <li key={s.id}>{jobs.length > 1 ? jobName(s.job_id) + ' · ' : ''}{s.work_date} {s.start_time}–{s.end_time || '…'} ({s.end_time ? fmtDur(shiftCalc(s.start_time, s.end_time, s.break_minutes).paid) : 'လုပ်နေဆဲ'})
               <button onClick={() => delRow('shifts', s.id, setShifts)}>ဖျက်</button></li>
           ))}
         </ul>
@@ -94,6 +104,7 @@ export default function App() {
       <section className="card">
         <div className="row"><button onClick={() => moveMonth(-1)}>◀</button><h2>{month}</h2><button onClick={() => moveMonth(1)}>▶</button></div>
         <p>စုစုပေါင်း {fmtDur(monthPay.paid)} · အလုပ်ရက် {new Set(monthShifts.map((s) => s.work_date)).size} ရက် · ညချိန် {fmtDur(monthPay.late)} · ခန့်မှန်းလစာ <b>{yen(monthPay.pay)}</b></p>
+        {jobs.length > 1 && monthByJob.map((x) => <p key={x.job.id}>• {x.job.name}: {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
         <p>ကြိုထည့်ထားတာပါ ပေါင်းရင်: {fmtDur(projected.paid)} · {yen(projected.pay)} · 休み希望 {monthPlans.filter((p) => p.kind === 'day_off').length} ရက်</p>
         <div className="cal">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="dow">{d}</div>)}
@@ -116,6 +127,7 @@ export default function App() {
               <button onClick={() => setPlanForm({ ...planForm, kind: 'shift' })} style={planForm.kind === 'shift' ? { background: '#2563eb', color: '#fff' } : {}}>Shift ကြိုထည့်မယ်</button>
               <button onClick={() => setPlanForm({ ...planForm, kind: 'day_off' })} style={planForm.kind === 'day_off' ? { background: '#db2777', color: '#fff' } : {}}>休み希望 (နားချင်တဲ့ရက်)</button>
               {planForm.kind === 'shift' && <>
+                {jobs.length > 1 && <select value={planForm.job_id} onChange={(e) => setPlanForm({ ...planForm, job_id: e.target.value })}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>}
                 <input type="time" step="1" value={planForm.start_time} onChange={(e) => setPlanForm({ ...planForm, start_time: e.target.value })} />
                 <input type="time" step="1" value={planForm.end_time} onChange={(e) => setPlanForm({ ...planForm, end_time: e.target.value })} />
                 <label>နားချိန်<input type="number" value={planForm.break_minutes} onChange={(e) => setPlanForm({ ...planForm, break_minutes: +e.target.value })} /></label>
@@ -127,8 +139,8 @@ export default function App() {
         )}
         <ul>
           {monthPlans.map((p) => (
-            <li key={p.id}>{p.plan_date} {p.kind === 'day_off' ? '休み希望' : `${p.start_time}–${p.end_time}`}
-              {p.kind === 'shift' && <button onClick={async () => { await addRow('shifts', { work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes }, setShifts); delRow('plan_entries', p.id, setPlans) }}>လုပ်ပြီးပြီ — မှတ်မယ်</button>}
+            <li key={p.id}>{p.plan_date} {p.kind === 'day_off' ? '休み希望' : `${jobs.length > 1 ? jobName(p.job_id) + ' ' : ''}${p.start_time}–${p.end_time}`}
+              {p.kind === 'shift' && <button onClick={async () => { await addRow('shifts', { work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes, job_id: p.job_id || 'default' }, setShifts); delRow('plan_entries', p.id, setPlans) }}>လုပ်ပြီးပြီ — မှတ်မယ်</button>}
               <button onClick={() => delRow('plan_entries', p.id, setPlans)}>ဖျက်</button></li>
           ))}
         </ul>
@@ -144,6 +156,17 @@ export default function App() {
           <button onClick={() => pat.name && addRow('shift_patterns', pat, setPatterns)}>သိမ်းမယ်</button>
         </div>
         <ul>{patterns.map((p) => <li key={p.id}>{p.name} {p.start_time}–{p.end_time} <button onClick={() => delRow('shift_patterns', p.id, setPatterns)}>ဖျက်</button></li>)}</ul>
+      </section>
+
+      <section className="card">
+        <h2>အလုပ်များ</h2>
+        <p className="note">အချိန်ပိုင်းအလုပ် 2 ခု 3 ခု လုပ်တဲ့သူတွေအတွက် — အလုပ်တစ်ခုချင်းစီ နာမည်နဲ့ တစ်နာရီလုပ်ခ ထည့်ထားလို့ရတယ်။ 7 ရက် cap က အလုပ်အားလုံးပေါင်း တွက်ပေးတယ်။</p>
+        <div className="row">
+          <input placeholder="အလုပ်နာမည် (ဥပမာ JCC)" value={jobForm.name} onChange={(e) => setJobForm({ ...jobForm, name: e.target.value })} />
+          <label>တစ်နာရီ ¥<input type="number" value={jobForm.rate} onChange={(e) => setJobForm({ ...jobForm, rate: +e.target.value })} /></label>
+          <button onClick={() => { if (jobForm.name.trim()) { addRow('jobs', { name: jobForm.name.trim(), rate: jobForm.rate }, setJobs); setJobForm({ name: '', rate: 1150 }) } }}>အလုပ်ထည့်မယ်</button>
+        </div>
+        <ul>{jobs.map((j) => <li key={j.id}>{j.name} — ¥{j.rate}/နာရီ {jobs.length > 1 && <button onClick={() => delRow('jobs', j.id, setJobs)}>ဖျက်</button>}</li>)}</ul>
       </section>
 
       <section className="card">
