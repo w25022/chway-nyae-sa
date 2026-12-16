@@ -1,4 +1,4 @@
-const CACHE = 'work-hours-v2'
+const CACHE = 'work-hours-v3'
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'])).then(() => self.skipWaiting()))
 })
