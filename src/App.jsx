@@ -18,7 +18,7 @@ const T = {
     forgot: '⚠ အလုပ်ပြီး နှိပ်ဖို့ မေ့နေလား? 12 နာရီကျော်ပြီ',
     start: 'အလုပ်စပြီ', end: 'အလုပ်ပြီးပြီ', manual: 'Shift ကိုယ်တိုင်ထည့်ရန်',
     breakMin: 'နားချိန်(မိနစ်)', break: 'နားချိန်', add: 'ထည့်မယ်', saveEdit: 'ပြင်ပြီးသိမ်းမယ်',
-    cancel: 'မပြင်တော့ဘူး', duration: 'ကြာချိန်', working: 'လုပ်နေဆဲ', edit: 'ပြင်', del: 'ဖျက်',
+    cancel: 'မပြင်တော့ဘူး', duration: 'ကြာချိန်', working: 'လုပ်နေဆဲ', edit: 'ပြင်', del: 'ဖျက်', delJobConfirm: 'ဒီအလုပ်ကို ဖျက်မှာ သေချာလား? မှတ်ထားတဲ့ အချိန်တွေတော့ ကျန်နေမယ်။',
     total: 'စုစုပေါင်း', workDays: 'အလုပ်ရက်', days: 'ရက်', late: 'ညချိန်', estPay: 'ခန့်မှန်းလစာ',
     withPlans: 'ကြိုထည့်ထားတာပါ ပေါင်းရင်', planAdd: 'ကြိုထည့်ရန်', planShift: 'Shift ကြိုထည့်မယ်',
     dayOff: 'နားချင်တဲ့ရက်', dayOffShort: 'နား', defaultJob: 'အလုပ် 1', save: 'သိမ်းမယ်', doneRecord: 'လုပ်ပြီးပြီ — မှတ်မယ်',
@@ -45,7 +45,7 @@ const T = {
     forgot: '⚠ 退勤を押し忘れていませんか? 12時間を超えています',
     start: '出勤', end: '退勤', manual: 'シフトを手入力',
     breakMin: '休憩(分)', break: '休憩', add: '追加', saveEdit: '修正を保存',
-    cancel: 'キャンセル', duration: '勤務時間', working: '勤務中', edit: '修正', del: '削除',
+    cancel: 'キャンセル', duration: '勤務時間', working: '勤務中', edit: '修正', del: '削除', delJobConfirm: 'この勤務先を削除しますか？記録済みの時間は残ります。',
     total: '合計', workDays: '勤務日数', days: '日', late: '深夜', estPay: '給与見込み',
     withPlans: '予定を含めると', planAdd: '予定を追加', planShift: 'シフト予定',
     dayOff: '休み希望', dayOffShort: '休み', defaultJob: '勤務先1', save: '保存', doneRecord: '勤務済みとして記録',
@@ -72,7 +72,7 @@ const T = {
     forgot: '⚠ Forgot to clock out? Over 12 hours open',
     start: 'Clock In', end: 'Clock Out', manual: 'Add Shift Manually',
     breakMin: 'Break (min)', break: 'Break', add: 'Add', saveEdit: 'Save Edit',
-    cancel: 'Cancel', duration: 'Duration', working: 'working', edit: 'Edit', del: 'Delete',
+    cancel: 'Cancel', duration: 'Duration', working: 'working', edit: 'Edit', del: 'Delete', delJobConfirm: 'Delete this job? Recorded shifts will stay.',
     total: 'Total', workDays: 'Work days', days: 'days', late: 'Late-night', estPay: 'Est. pay',
     withPlans: 'Including planned', planAdd: 'Add plan', planShift: 'Plan shift',
     dayOff: 'Day off request', dayOffShort: 'Off', defaultJob: 'Job 1', save: 'Save', doneRecord: 'Done — record it',
@@ -324,7 +324,7 @@ export default function App() {
           </select></label>
           <button onClick={() => { if (jobForm.name.trim()) { addRow('jobs', { name: jobForm.name.trim(), rate: jobForm.rate, closing_day: jobForm.closing_day }, setJobs); setJobForm({ name: '', rate: 1150, closing_day: 0 }) } }}>{t.addJob}</button>
         </div>
-        <ul>{jobs.map((j) => <li key={j.id}><span>{displayJobName(j.name)} — ¥{j.rate}/h · {t.closing} {j.closing_day ? j.closing_day + t.daySuffix : t.monthEnd}</span> {jobs.length > 1 && <button onClick={() => delRow('jobs', j.id, setJobs)}>{t.del}</button>}</li>)}</ul>
+        <ul>{jobs.map((j) => <li key={j.id}><span>{displayJobName(j.name)} — ¥{j.rate}/h · {t.closing} {j.closing_day ? j.closing_day + t.daySuffix : t.monthEnd}</span> <button onClick={() => { if (confirm(t.delJobConfirm)) delRow('jobs', j.id, setJobs) }}>{t.del}</button></li>)}</ul>
       </section>
 
       <section className="card">
