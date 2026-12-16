@@ -177,7 +177,12 @@ export default function App() {
   const capSec = capHours * 3600
   const roll = useMemo(() => rolling7(shifts), [shifts])
   const monthShifts = shifts.filter((s) => s.work_date.startsWith(month))
-  const payByJob = (list) => jobs.map((j) => ({ job: j, ...payFor(list.filter((x) => (x.job_id || 'default') === j.id), j.rate, settings.late_night_bonus) }))
+  const payByJob = (list) => {
+    const rows = jobs.map((j) => ({ job: j, ...payFor(list.filter((x) => (x.job_id || 'default') === j.id), j.rate, settings.late_night_bonus) }))
+    const orphan = list.filter((x) => !jobs.some((j) => j.id === (x.job_id || 'default')))
+    if (orphan.length) rows.push({ job: { id: 'orphan', name: t.defaultJob }, ...payFor(orphan, settings.hourly_rate, settings.late_night_bonus) })
+    return rows
+  }
   const monthByJob = payByJob(monthShifts)
   const monthPay = { paid: monthByJob.reduce((a, x) => a + x.paid, 0), late: monthByJob.reduce((a, x) => a + x.late, 0), pay: monthByJob.reduce((a, x) => a + x.pay, 0) }
   const periodByJob = jobs.filter((j) => j.closing_day).map((j) => {
