@@ -16,7 +16,7 @@ export default function App() {
   const [jobs, setJobs] = useState(() => local.get('jobs', [{ id: 'default', name: 'အလုပ် 1', rate: 1150 }]))
   const [jobForm, setJobForm] = useState({ name: '', rate: 1150 })
   const [clockJob, setClockJob] = useState('default')
-  const [settings, setSettings] = useState(() => local.get('settings', { hourly_rate: 1150, late_night_bonus: 0.25, weekly_cap_hours: 28 }))
+  const [settings, setSettings] = useState(() => local.get('settings', { hourly_rate: 1150, late_night_bonus: 0.25, weekly_cap_hours: 28, show_cap: true }))
   const [month, setMonth] = useState(todayStr().slice(0, 7))
   const [now, setNow] = useState(new Date())
   const [form, setForm] = useState({ work_date: todayStr(), start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
@@ -70,11 +70,13 @@ export default function App() {
       <p className="note">Data က ဒီဖုန်းထဲမှာပဲ သိမ်းထားတယ် — offline လည်း သုံးလို့ရတယ်</p>
 
       <section className="card hero">
+        {settings.show_cap !== false && <>
         <div>ဆက်တိုက် 7 ရက်: <b>{fmtDur(roll.current)}</b> / {settings.weekly_cap_hours}h</div>
         <div className={roll.current > capSec ? 'bad' : 'good'}>
           {roll.current > capSec ? `⚠ cap ကျော်နေပြီ ${fmtDur(roll.current - capSec)}` : `နောက်ထပ် လုပ်လို့ရသေးတာ ${fmtDur(capSec - roll.current)}`}
         </div>
         {projectedRoll.worst > capSec && <div className="bad">⚠ ကြိုထည့်ထားတဲ့ shift တွေအတိုင်းဆို 7 ရက် cap ကျော်မယ် ({fmtDur(projectedRoll.worst)})</div>}
+        </>}
         <div className="clock">{now.toTimeString().slice(0, 8)}</div>
         {!open && jobs.length > 1 && <div className="row">{jobs.map((j) => <button key={j.id} onClick={() => setClockJob(j.id)} style={clockJob === j.id ? { background: '#2563eb', color: '#fff' } : {}}>{j.name}</button>)}</div>}
         {open
@@ -173,7 +175,8 @@ export default function App() {
         <h2>ဆက်တင်</h2>
         <label>တစ်နာရီလုပ်ခ ¥<input type="number" value={settings.hourly_rate} onChange={(e) => saveSettings({ ...settings, hourly_rate: +e.target.value })} /></label>
         <label>ညချိန် အပို %<input type="number" value={settings.late_night_bonus * 100} onChange={(e) => saveSettings({ ...settings, late_night_bonus: +e.target.value / 100 })} /></label>
-        <label>7 ရက် cap (နာရီ)<input type="number" value={settings.weekly_cap_hours} onChange={(e) => saveSettings({ ...settings, weekly_cap_hours: +e.target.value })} /></label>
+        <label><input type="checkbox" checked={settings.show_cap !== false} onChange={(e) => saveSettings({ ...settings, show_cap: e.target.checked })} /> 28 နာရီ cap တွက်ပြမယ်</label>
+        {settings.show_cap !== false && <label>7 ရက် cap (နာရီ)<input type="number" value={settings.weekly_cap_hours} onChange={(e) => saveSettings({ ...settings, weekly_cap_hours: +e.target.value })} /></label>}
       </section>
     </div>
   )
