@@ -1,11 +1,15 @@
-# အလုပ်ချိန် App (PWA)
+# Work Hours App （အလုပ်ချိန် App)
 
-Offline-first work-hours PWA. No accounts: each person's data stays in
-localStorage on their own phone. Install via browser Share → Add to Home
-Screen; works offline after first load (service worker).
+For international students in Japan working part-time jobs.
+Live: https://w25022.github.io/work-hours-app/
 
-Features: clock in/out with seconds, manual shifts, shift patterns,
-planned shifts + 休み希望 calendar, rolling 7-day 28h cap, monthly totals
-+ pay estimate (¥1,150/h, +25% late-night 22:00–05:00), settings.
+Clock in/out, manual shifts, shift patterns, calendar planning + 休み希望，
+monthly totals & pay estimate (late-night premium), multiple jobs with own
+rate and salary closing date （締め日）, optional rolling 7-day 28h student cap
+(with long-holiday 40h mode), JSON backup/restore, CSV export,
+Burmese / Japanese / English UI. Offline PWA — data stays on your phone,
+no account needed.
 
-Deploy: static Vite build (`npm run build` → `dist/`), host on Vercel.
+## Development
+`npm install` · `npm run dev` · `npm test` (Vitest) · `npm run build`
+Pushes to `main` auto-deploy to GitHub Pages. See docs/ARCHITECTURE.md.
