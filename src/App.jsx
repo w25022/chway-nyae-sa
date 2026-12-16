@@ -11,7 +11,7 @@ const localKey = (t) => t === 'shift_patterns' ? 'patterns' : t === 'plan_entrie
 
 const T = {
   my: {
-    title: 'အလုပ်ချိန် App', note: 'Data က ဒီဖုန်းထဲမှာပဲ သိမ်းထားတယ် — offline လည်း သုံးလို့ရတယ်',
+    title: 'ချွေးနည်းစာ', note: 'Data က ဒီဖုန်းထဲမှာပဲ သိမ်းထားတယ် — offline လည်း သုံးလို့ရတယ်',
     roll7: 'ဆက်တိုက် 7 ရက်', capOver: '⚠ cap ကျော်နေပြီ', capLeft: 'နောက်ထပ် လုပ်လို့ရသေးတာ',
     planCapOver: '⚠ ကြိုထည့်ထားတဲ့ shift တွေအတိုင်းဆို 7 ရက် cap ကျော်မယ်',
     holidayNote: '(ပိတ်ရက်: တရက် 8h စည်းမျဉ်း)', today: 'ဒီနေ့', holidayOver: '⚠ ပိတ်ရက် တရက် 8 နာရီ ကျော်နေပြီ',
