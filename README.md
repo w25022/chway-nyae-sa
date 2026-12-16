@@ -1,7 +1,7 @@
-# Work Hours App （အလုပ်ချိန် App)
+# ချွေးနည်းစာ (Chway Nyae Sa) （အလုပ်ချိန် App)
 
 For international students in Japan working part-time jobs.
-Live: https://w25022.github.io/work-hours-app/
+Live: https://w25022.github.io/chway-nyae-sa/
 
 Clock in/out, manual shifts, shift patterns, calendar planning + 休み希望，
 monthly totals & pay estimate (late-night premium), multiple jobs with own
