@@ -52,16 +52,17 @@ export function rolling7(shifts) {
     let sum = 0
     for (let i = 0; i < 7; i++) {
       const dt = new Date(d + 'T00:00:00'); dt.setDate(dt.getDate() + i)
-      sum += byDay[dt.toISOString().slice(0, 10)] || 0
+      sum += byDay[localDateStr(dt)] || 0
     }
     worst = Math.max(worst, sum)
   }
   const today = new Date(); let cur = 0
   for (let i = 0; i < 7; i++) {
     const dt = new Date(today); dt.setDate(dt.getDate() - i)
-    cur += byDay[dt.toISOString().slice(0, 10)] || 0
+    cur += byDay[localDateStr(dt)] || 0
   }
   return { worst, current: cur }
 }
+const localDateStr = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 export const todayStr = () => new Date().toLocaleDateString('en-CA')
 export const nowTime = () => new Date().toTimeString().slice(0, 8)

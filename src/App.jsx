@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fmtDur, yen, payFor, rolling7, shiftCalc, todayStr, nowTime } from './calc'
+import { fmtDur, yen, payFor, rolling7, shiftCalc, todayStr, nowTime, toSec } from './calc'
 import './App.css'
 
 const local = {
@@ -11,7 +11,15 @@ const y0 = (m) => +m.slice(0, 4)
 const m0 = (m) => +m.slice(5, 7)
 const localKey = (t) => t === 'shift_patterns' ? 'patterns' : t === 'plan_entries' ? 'plans' : t === 'jobs' ? 'jobs' : 'shifts'
 
+const T = {
+  my: { title:'အလုပ်ချိန် App', start:'အလုပ်စပြီ', end:'အလုပ်ပြီးပြီ', manual:'Shift ကိုယ်တိုင်ထည့်ရန်', add:'ထည့်မယ်', jobs:'အလုပ်များ', patterns:'Shift ပုံစံများ', settings:'ဆက်တင်', backup:'Backup' },
+  ja: { title:'勤務時間アプリ', start:'出勤', end:'退勤', manual:'シフトを手入力', add:'追加', jobs:'勤務先', patterns:'シフトパターン', settings:'設定', backup:'バックアップ' },
+  en: { title:'Work Hours App', start:'Clock In', end:'Clock Out', manual:'Add Shift Manually', add:'Add', jobs:'Jobs', patterns:'Shift Patterns', settings:'Settings', backup:'Backup' },
+}
 export default function App() {
+  const [lang, setLang] = useState(() => local.get('lang', 'my'))
+  const t = T[lang] || T.my
+  const setLanguage = (l) => { setLang(l); local.set('lang', l) }
   const [shifts, setShifts] = useState(() => local.get('shifts', []))
   const [patterns, setPatterns] = useState(() => local.get('patterns', []))
   const [plans, setPlans] = useState(() => local.get('plans', []))
@@ -76,7 +84,8 @@ export default function App() {
     setShifts((l) => { const n = l.map((s) => s.id === open.id ? { ...s, end_time: end } : s); local.set('shifts', n); return n })
   }
 
-  const capSec = settings.weekly_cap_hours * 3600
+  const capHours = settings.holiday_mode ? 40 : settings.weekly_cap_hours
+  const capSec = capHours * 3600
   const roll = useMemo(() => rolling7(shifts), [shifts])
   const monthShifts = shifts.filter((s) => s.work_date.startsWith(month))
   const jobRate = (id) => jobs.find((j) => j.id === id)?.rate ?? settings.hourly_rate
@@ -105,26 +114,28 @@ export default function App() {
 
   return (
     <div className="wrap">
-      <h1>အလုပ်ချိန် App</h1>
+      <h1>{t.title}</h1>
+      <div className="row">{[['my','မြန်မာ'],['ja','日本語'],['en','English']].map(([l,n]) => <button key={l} onClick={() => setLanguage(l)} style={lang===l?{background:'#2563eb',color:'#fff'}:{}}>{n}</button>)}</div>
       <p className="note">Data က ဒီဖုန်းထဲမှာပဲ သိမ်းထားတယ် — offline လည်း သုံးလို့ရတယ်</p>
 
       <section className="card hero">
         {settings.show_cap !== false && <>
-        <div>ဆက်တိုက် 7 ရက်: <b>{fmtDur(roll.current)}</b> / {settings.weekly_cap_hours}h</div>
+        <div>ဆက်တိုက် 7 ရက်: <b>{fmtDur(roll.current)}</b> / {capHours}h{settings.holiday_mode ? ' (ကျောင်းပိတ်ရက် mode)' : ''}</div>
         <div className={roll.current > capSec ? 'bad' : 'good'}>
           {roll.current > capSec ? `⚠ cap ကျော်နေပြီ ${fmtDur(roll.current - capSec)}` : `နောက်ထပ် လုပ်လို့ရသေးတာ ${fmtDur(capSec - roll.current)}`}
         </div>
         {projectedRoll.worst > capSec && <div className="bad">⚠ ကြိုထည့်ထားတဲ့ shift တွေအတိုင်းဆို 7 ရက် cap ကျော်မယ် ({fmtDur(projectedRoll.worst)})</div>}
         </>}
         <div className="clock">{now.toTimeString().slice(0, 8)}</div>
+        {open && (toSec(nowTime()) - toSec(open.start_time) + 86400) % 86400 > 12 * 3600 && <div className="bad">⚠ အလုပ်ပြီး နှိပ်ဖို့ မေ့နေလား? {open.start_time} ကတည်းက ဖွင့်ထားတာ 12 နာရီကျော်ပြီ</div>}
         {!open && jobs.length > 1 && <div className="row">{jobs.map((j) => <button key={j.id} onClick={() => setClockJob(j.id)} style={clockJob === j.id ? { background: '#2563eb', color: '#fff' } : {}}>{j.name}</button>)}</div>}
         {open
-          ? <button className="big" onClick={clockOut}>အလုပ်ပြီးပြီ ({open.start_time} က စတာ)</button>
-          : <button className="big" onClick={clockIn}>အလုပ်စပြီ</button>}
+          ? <button className="big" onClick={clockOut}>{t.end} ({open.start_time})</button>
+          : <button className="big" onClick={clockIn}>{t.start}</button>}
       </section>
 
       <section className="card">
-        <h2>Shift ကိုယ်တိုင်ထည့်ရန်</h2>
+        <h2>{t.manual}</h2>
         <div className="row">
           {jobs.length > 1 && <select value={form.job_id} onChange={(e) => setForm({ ...form, job_id: e.target.value })}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>}
           <input type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} />
@@ -193,7 +204,7 @@ export default function App() {
       </section>
 
       <section className="card">
-        <h2>Shift ပုံစံများ</h2>
+        <h2>{t.patterns}</h2>
         <div className="row">
           <input placeholder="နာမည် (ဥပမာ ညဆိုင်း)" value={pat.name} onChange={(e) => setPat({ ...pat, name: e.target.value })} />
           <input type="time" step="1" value={pat.start_time} onChange={(e) => setPat({ ...pat, start_time: e.target.value })} />
@@ -205,7 +216,7 @@ export default function App() {
       </section>
 
       <section className="card">
-        <h2>အလုပ်များ</h2>
+        <h2>{t.jobs}</h2>
         <p className="note">အချိန်ပိုင်းအလုပ် 2 ခု 3 ခု လုပ်တဲ့သူတွေအတွက် — အလုပ်တစ်ခုချင်းစီ နာမည်နဲ့ တစ်နာရီလုပ်ခ ထည့်ထားလို့ရတယ်။ 7 ရက် cap က အလုပ်အားလုံးပေါင်း တွက်ပေးတယ်။</p>
         <div className="row">
           <input placeholder="အလုပ်နာမည် (ဥပမာ JCC)" value={jobForm.name} onChange={(e) => setJobForm({ ...jobForm, name: e.target.value })} />
@@ -219,7 +230,7 @@ export default function App() {
       </section>
 
       <section className="card">
-        <h2>Backup</h2>
+        <h2>{t.backup}</h2>
         <p className="note">ဖုန်းပြောင်းရင် / data ပျောက်ရင် ပြန်ထည့်လို့ရအောင် backup file သိမ်းထားပါ</p>
         <div className="row">
           <button onClick={exportJSON}>Backup ထုတ်မယ် (JSON)</button>
@@ -229,9 +240,10 @@ export default function App() {
       </section>
 
       <section className="card">
-        <h2>ဆက်တင်</h2>
+        <h2>{t.settings}</h2>
         <label>တစ်နာရီလုပ်ခ ¥<input type="number" value={settings.hourly_rate} onChange={(e) => saveSettings({ ...settings, hourly_rate: +e.target.value })} /></label>
         <label>ညချိန် အပို %<input type="number" value={settings.late_night_bonus * 100} onChange={(e) => saveSettings({ ...settings, late_night_bonus: +e.target.value / 100 })} /></label>
+        <label><input type="checkbox" checked={!!settings.holiday_mode} onChange={(e) => saveSettings({ ...settings, holiday_mode: e.target.checked })} /> ကျောင်းပိတ်ရက်ရှည် mode (တပတ် 40 နာရီ)</label>
         <label><input type="checkbox" checked={settings.show_cap !== false} onChange={(e) => saveSettings({ ...settings, show_cap: e.target.checked })} /> 28 နာရီ cap တွက်ပြမယ်</label>
         {settings.show_cap !== false && <label>7 ရက် cap (နာရီ)<input type="number" value={settings.weekly_cap_hours} onChange={(e) => saveSettings({ ...settings, weekly_cap_hours: +e.target.value })} /></label>}
       </section>
