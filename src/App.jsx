@@ -50,7 +50,7 @@ export default function App() {
     const data = { shifts, jobs, plans, patterns, settings, exported_at: new Date().toISOString() }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-    a.download = 'work-hours-backup.json'; a.click(); URL.revokeObjectURL(a.href)
+    a.download = 'work-hours-backup.json'; a.click(); URL.revokeObjectURL(a.href); local.set('last_backup', Date.now())
   }
   function importJSON(e) {
     const f = e.target.files[0]; if (!f) return
@@ -148,7 +148,7 @@ export default function App() {
           {editId
             ? <><button onClick={() => { setShifts((l) => { const n = l.map((x) => x.id === editId ? { ...x, ...form } : x); local.set('shifts', n); return n }); setEditId(null) }}>ပြင်ပြီးသိမ်းမယ်</button>
               <button onClick={() => setEditId(null)}>မပြင်တော့ဘူး</button></>
-            : <button onClick={() => addRow('shifts', form, setShifts)}>ထည့်မယ်</button>}
+            : <button onClick={() => { if (form.start_time === form.end_time && !confirm('စချိန်နဲ့ ပြီးချိန် တူနေတယ် — 24 နာရီ shift အဖြစ် တွက်မယ်။ သေချာလား?')) return; addRow('shifts', form, setShifts) }}>ထည့်မယ်</button>}
         </div>
         <p>ကြာချိန်: {fmtDur(shiftCalc(form.start_time, form.end_time, form.break_minutes).paid)}</p>
         <ul>
@@ -234,7 +234,9 @@ export default function App() {
 
       <section className="card">
         <h2>{t.backup}</h2>
-        <p className="note">ဖုန်းပြောင်းရင် / data ပျောက်ရင် ပြန်ထည့်လို့ရအောင် backup file သိမ်းထားပါ</p>
+        {shifts.length > 0 && (!local.get('last_backup', 0) || Date.now() - local.get('last_backup', 0) > 30 * 86400000) && <p className="bad">⚠ Backup မထုတ်တာ ကြာပြီ — အခု ထုတ်သိမ်းထားပါ</p>}
+        <p className="note">ဖုန်းပြောင်းရင် / browser data ရှင်းလိုက်ရင် data ပျောက်နိုင်တယ် — တလတခါ backup ထုတ်သိမ်းထားပါ</p>
+        <p className="note">ဒီ app က အလုပ်ချိန်တွက်ပေးတဲ့ tool ပဲ၊ ဥပဒေနဲ့ ကိုက်ညီကြောင်း အာမမခံဘူး — နောက်ဆုံးစစ်ဆေးမှုက ကိုယ်တိုင်လုပ်ပါ။ နားချိန်က ညချိန်ပြင်ပက အရင်နှုတ်တယ်လို့ ခန့်မှန်းတွက်ထားတယ်။</p>
         <div className="row">
           <button onClick={exportJSON}>Backup ထုတ်မယ် (JSON)</button>
           <label>Backup ပြန်ထည့်မယ်<input type="file" accept=".json" onChange={importJSON} /></label>
