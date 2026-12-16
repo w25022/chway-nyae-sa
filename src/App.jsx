@@ -21,11 +21,11 @@ const T = {
     cancel: 'မပြင်တော့ဘူး', duration: 'ကြာချိန်', working: 'လုပ်နေဆဲ', edit: 'ပြင်', del: 'ဖျက်',
     total: 'စုစုပေါင်း', workDays: 'အလုပ်ရက်', days: 'ရက်', late: 'ညချိန်', estPay: 'ခန့်မှန်းလစာ',
     withPlans: 'ကြိုထည့်ထားတာပါ ပေါင်းရင်', planAdd: 'ကြိုထည့်ရန်', planShift: 'Shift ကြိုထည့်မယ်',
-    dayOff: '休み希望 (နားချင်တဲ့ရက်)', save: 'သိမ်းမယ်', doneRecord: 'လုပ်ပြီးပြီ — မှတ်မယ်',
+    dayOff: 'နားချင်တဲ့ရက်', dayOffShort: 'နား', defaultJob: 'အလုပ် 1', save: 'သိမ်းမယ်', doneRecord: 'လုပ်ပြီးပြီ — မှတ်မယ်',
     patterns: 'Shift ပုံစံများ', patName: 'နာမည် (ဥပမာ ညဆိုင်း)',
     jobs: 'အလုပ်များ', jobsNote: 'အချိန်ပိုင်းအလုပ် 2 ခု 3 ခု လုပ်တဲ့သူတွေအတွက် — အလုပ်တစ်ခုချင်းစီ နာမည်နဲ့ တစ်နာရီလုပ်ခ ထည့်ထားလို့ရတယ်။ 7 ရက် cap က အလုပ်အားလုံးပေါင်း တွက်ပေးတယ်။',
     jobName: 'အလုပ်နာမည် (ဥပမာ JCC)', perHour: 'တစ်နာရီ ¥', addJob: 'အလုပ်ထည့်မယ်',
-    closing: '締め日', monthEnd: 'လကုန်', daySuffix: ' ရက်', period: '締め期間',
+    closing: 'လစာပိတ်ရက်', monthEnd: 'လကုန်', daySuffix: ' ရက်', period: 'လစာကာလ',
     backup: 'Backup', backupWarn: '⚠ Backup မထုတ်တာ ကြာပြီ — အခု ထုတ်သိမ်းထားပါ',
     backupNote: 'ဖုန်းပြောင်းရင် / browser data ရှင်းလိုက်ရင် data ပျောက်နိုင်တယ် — တလတခါ backup ထုတ်သိမ်းထားပါ',
     disclaimer: 'ဒီ app က အလုပ်ချိန်တွက်ပေးတဲ့ tool ပဲ၊ ဥပဒေနဲ့ ကိုက်ညီကြောင်း အာမမခံဘူး — နောက်ဆုံးစစ်ဆေးမှုက ကိုယ်တိုင်လုပ်ပါ။ နားချိန်က ညချိန်ပြင်ပက အရင်နှုတ်တယ်လို့ ခန့်မှန်းတွက်ထားတယ်။',
@@ -35,7 +35,7 @@ const T = {
     confirm24: 'စချိန်နဲ့ ပြီးချိန် တူနေတယ် — 24 နာရီ shift အဖြစ် တွက်မယ်။ သေချာလား?',
     confirmImport: 'လက်ရှိ data ကို backup file နဲ့ အစားထိုးမယ်။ ဆက်လုပ်မလား?',
     imported: 'Backup ပြန်ထည့်ပြီးပြီ ✅', importFail: 'File ဖတ်လို့မရဘူး',
-    dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    dow: ['နွေ', 'လာ', 'ဂါ', 'ဟူး', 'ကြာ', 'သော', 'နေ'],
   },
   ja: {
     title: '勤務時間アプリ', note: 'データはこの端末にのみ保存されます — オフラインでも使えます',
@@ -48,7 +48,7 @@ const T = {
     cancel: 'キャンセル', duration: '勤務時間', working: '勤務中', edit: '修正', del: '削除',
     total: '合計', workDays: '勤務日数', days: '日', late: '深夜', estPay: '給与見込み',
     withPlans: '予定を含めると', planAdd: '予定を追加', planShift: 'シフト予定',
-    dayOff: '休み希望', save: '保存', doneRecord: '勤務済みとして記録',
+    dayOff: '休み希望', dayOffShort: '休み', defaultJob: '勤務先1', save: '保存', doneRecord: '勤務済みとして記録',
     patterns: 'シフトパターン', patName: '名前 (例: 夜勤)',
     jobs: '勤務先', jobsNote: '複数のバイトをしている人向け — 勤務先ごとに名前と時給を設定できます。7日間の上限は全勤務先の合計で計算します。',
     jobName: '勤務先名 (例: JCC)', perHour: '時給 ¥', addJob: '勤務先を追加',
@@ -75,7 +75,7 @@ const T = {
     cancel: 'Cancel', duration: 'Duration', working: 'working', edit: 'Edit', del: 'Delete',
     total: 'Total', workDays: 'Work days', days: 'days', late: 'Late-night', estPay: 'Est. pay',
     withPlans: 'Including planned', planAdd: 'Add plan', planShift: 'Plan shift',
-    dayOff: 'Day off request', save: 'Save', doneRecord: 'Done — record it',
+    dayOff: 'Day off request', dayOffShort: 'Off', defaultJob: 'Job 1', save: 'Save', doneRecord: 'Done — record it',
     patterns: 'Shift Patterns', patName: 'Name (e.g. Night shift)',
     jobs: 'Jobs', jobsNote: 'For people with 2–3 part-time jobs — set a name and hourly rate per job. The 7-day cap sums all jobs.',
     jobName: 'Job name (e.g. JCC)', perHour: 'Per hour ¥', addJob: 'Add Job',
@@ -147,7 +147,8 @@ export default function App() {
     })
   }
   const jobRate = (id) => jobs.find((j) => j.id === id)?.rate ?? settings.hourly_rate
-  const jobName = (id) => jobs.find((j) => j.id === id)?.name ?? 'Job 1'
+  const displayJobName = (name) => name === 'Job 1' ? t.defaultJob : name
+  const jobName = (id) => displayJobName(jobs.find((j) => j.id === id)?.name ?? 'Job 1')
   const csvCell = (v) => { const s = String(v); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s.includes(',') ? '"' + s.replaceAll('"', '""') + '"' : s }
   function exportCSV() {
     const rows = [['date', 'job', 'start', 'end', 'break_min', 'paid_hours', 'late_hours', 'pay_yen']]
@@ -194,7 +195,7 @@ export default function App() {
   const daysInMonth = new Date(y, m, 0).getDate()
   const moveMonth = (d) => { const dt = new Date(y, m - 1 + d, 1); setMonth(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`) }
   const jobSelect = (value, onChange) => jobs.length > 1 && (
-    <select value={value} onChange={onChange}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>
+    <select value={value} onChange={onChange}>{jobs.map((j) => <option key={j.id} value={j.id}>{displayJobName(j.name)}</option>)}</select>
   )
 
   return (
@@ -219,7 +220,7 @@ export default function App() {
         <div className="clock">{now.toTimeString().slice(0, 8)}</div>
         {open && (toSec(nowTime()) - toSec(open.start_time) + 86400) % 86400 > 12 * 3600 && <div className="bad">{t.forgot}</div>}
         {!open && jobs.length > 1 && <div className="row" style={{ justifyContent: 'center' }}>{jobs.map((j) => (
-          <button key={j.id} onClick={() => setClockJob(j.id)} style={clockJob === j.id ? { background: '#2563eb', color: '#fff' } : {}}>{j.name}</button>
+          <button key={j.id} onClick={() => setClockJob(j.id)} style={clockJob === j.id ? { background: '#2563eb', color: '#fff' } : {}}>{displayJobName(j.name)}</button>
         ))}</div>}
         {open
           ? <button className="big" onClick={clockOut}>{t.end} ({open.start_time})</button>
@@ -252,9 +253,9 @@ export default function App() {
       <section className="card">
         <div className="row"><button onClick={() => moveMonth(-1)}>◀</button><h2 style={{ margin: 0 }}>{month}</h2><button onClick={() => moveMonth(1)}>▶</button></div>
         <p>{t.total} {fmtDur(monthPay.paid)} · {t.workDays} {new Set(monthShifts.map((s) => s.work_date)).size} {t.days} · {t.late} {fmtDur(monthPay.late)} · {t.estPay} <b>{yen(monthPay.pay)}</b></p>
-        {jobs.length > 1 && monthByJob.map((x) => <p key={x.job.id}>• {x.job.name}: {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
-        {periodByJob.map((x) => <p key={x.job.id}>• {x.job.name} {t.period} ({x.start} ～ {x.end}): {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
-        <p>{t.withPlans}: {fmtDur(projected.paid)} · {yen(projected.pay)} · 休み希望 {monthPlans.filter((p) => p.kind === 'day_off').length} {t.days}</p>
+        {jobs.length > 1 && monthByJob.map((x) => <p key={x.job.id}>• {displayJobName(x.job.name)}: {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
+        {periodByJob.map((x) => <p key={x.job.id}>• {displayJobName(x.job.name)} {t.period} ({x.start} ～ {x.end}): {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
+        <p>{t.withPlans}: {fmtDur(projected.paid)} · {yen(projected.pay)} · {t.dayOff} {monthPlans.filter((p) => p.kind === 'day_off').length} {t.days}</p>
         <div className="cal">
           {t.dow.map((d) => <div key={d} className="dow">{d}</div>)}
           {Array.from({ length: firstDow }).map((_, i) => <div key={'x' + i} />)}
@@ -264,7 +265,7 @@ export default function App() {
             const worked = shifts.some((s) => s.work_date === ds)
             return (
               <button key={d} className={'day' + (ds === todayStr() ? ' today' : '')} onClick={() => setPlanDay(ds)}>
-                {d}{worked && ' ●'}{plan && <small>{plan.kind === 'day_off' ? '休み' : `${plan.start_time?.slice(0, 5)}–${plan.end_time?.slice(0, 5)}`}</small>}
+                {d}{worked && ' ●'}{plan && <small>{plan.kind === 'day_off' ? t.dayOffShort : `${plan.start_time?.slice(0, 5)}–${plan.end_time?.slice(0, 5)}`}</small>}
               </button>
             )
           })}
@@ -288,7 +289,7 @@ export default function App() {
         )}
         <ul>
           {monthPlans.map((p) => (
-            <li key={p.id}><span>{p.plan_date} {p.kind === 'day_off' ? '休み希望' : `${jobs.length > 1 ? jobName(p.job_id) + ' ' : ''}${p.start_time}–${p.end_time}`}</span>
+            <li key={p.id}><span>{p.plan_date} {p.kind === 'day_off' ? t.dayOff : `${jobs.length > 1 ? jobName(p.job_id) + ' ' : ''}${p.start_time}–${p.end_time}`}</span>
               {p.kind === 'shift' && <button onClick={async () => { await addRow('shifts', { work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes, job_id: p.job_id || 'default' }, setShifts); delRow('plan_entries', p.id, setPlans) }}>{t.doneRecord}</button>}
               <button onClick={() => delRow('plan_entries', p.id, setPlans)}>{t.del}</button></li>
           ))}
@@ -318,7 +319,7 @@ export default function App() {
           </select></label>
           <button onClick={() => { if (jobForm.name.trim()) { addRow('jobs', { name: jobForm.name.trim(), rate: jobForm.rate, closing_day: jobForm.closing_day }, setJobs); setJobForm({ name: '', rate: 1150, closing_day: 0 }) } }}>{t.addJob}</button>
         </div>
-        <ul>{jobs.map((j) => <li key={j.id}><span>{j.name} — ¥{j.rate}/h · {t.closing} {j.closing_day ? j.closing_day + t.daySuffix : t.monthEnd}</span> {jobs.length > 1 && <button onClick={() => delRow('jobs', j.id, setJobs)}>{t.del}</button>}</li>)}</ul>
+        <ul>{jobs.map((j) => <li key={j.id}><span>{displayJobName(j.name)} — ¥{j.rate}/h · {t.closing} {j.closing_day ? j.closing_day + t.daySuffix : t.monthEnd}</span> {jobs.length > 1 && <button onClick={() => delRow('jobs', j.id, setJobs)}>{t.del}</button>}</li>)}</ul>
       </section>
 
       <section className="card">
