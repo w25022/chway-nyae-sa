@@ -46,3 +46,18 @@ W1 audit+tests (this) · W2 components then TypeScript · W3 backup/restore
 compliance (incl. long-holiday 40h mode) · W6 UI/UX + Burmese/Japanese/English
 · W7 PWA/offline QA · W8 production + portfolio docs.
 Local-first + optional cloud sync (Supabase) later; never mandatory accounts.
+
+## QA pass (2026-12-17, after ChatGPT review)
+- Student work rules verified: term time = 28h per any rolling 7 days
+  (Immigration Act Enforcement Regulations Art. 19(5)(1); "any start day"
+  interpretation). Long school holidays = **8h per day** under immigration
+  rules; 40h/week is the Labor Standards Act limit (calendar week), NOT an
+  immigration limit. App holiday mode now checks the daily 8h rule and labels
+  it as such; the 40h figure is shown only as the weekly reference.
+- JSON import: validates shape, asks confirmation, downloads a safety backup
+  of current data before replacing anything.
+- CSV export: cells starting with = + - @ are escaped (formula injection).
+- Tests: 36 Vitest tests (TZ=Asia/Tokyo) covering overnight shifts, breaks,
+  late-night premium, all 締め日 options, rolling-7 across month boundaries.
+- Known limitations: end==start counts as 24h; break timing is an
+  approximation; no cloud sync; clearing site data without a backup loses data.
