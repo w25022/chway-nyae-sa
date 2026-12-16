@@ -7,13 +7,13 @@ h2{font-size:1.15rem;margin:4px 0 12px;color:#c7d2fe}
 h3{color:#c7d2fe}
 .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:18px;margin:16px 0;backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .hero{text-align:center;font-size:1.05rem;background:linear-gradient(150deg,rgba(56,189,248,.18),rgba(167,139,250,.18));border-color:rgba(56,189,248,.35)}
-.clock{font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums;margin:10px 0;letter-spacing:2px;text-shadow:0 4px 24px rgba(56,189,248,.45)}
+.clock{font-size:clamp(2.2rem,11vw,3rem);font-weight:700;font-variant-numeric:tabular-nums;margin:10px 0;letter-spacing:2px;text-shadow:0 4px 24px rgba(56,189,248,.45)}
 .big{font-size:1.25rem;font-weight:700;padding:16px 36px;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#6366f1);color:#fff;border:0;box-shadow:0 8px 24px rgba(99,102,241,.5);transition:transform .15s,box-shadow .15s}
 .big:active{transform:scale(.96)}
 button{background:rgba(255,255,255,.1);color:#e8ecf8;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 14px;margin:2px;cursor:pointer;font-size:.95rem;transition:background .15s,transform .1s}
 button:hover{background:rgba(255,255,255,.18)}
 button:active{transform:scale(.96)}
-input,select{min-width:0;max-width:100%;background:rgba(0,0,0,.35);color:#e8ecf8;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:9px 10px;margin:2px;font-size:.95rem;color-scheme:dark}
+input,select{min-width:0;max-width:100%;background:rgba(0,0,0,.35);color:#e8ecf8;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:9px 10px;margin:2px;font-size:16px;color-scheme:dark}
 input:focus,select:focus{outline:2px solid #38bdf8;border-color:transparent}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .good{color:#4ade80;font-weight:600}.bad{color:#fb7185;font-weight:600}.note{color:#fbbf24;font-size:.9rem}
@@ -42,3 +42,11 @@ html[data-theme="light"] li{background:rgba(15,23,42,.05)}
 html[data-theme="light"] b{color:#0f172a}
 html[data-theme="light"] .note{color:#b45309}
 html[data-theme="light"] .filebtn{background:rgba(15,23,42,.06);border-color:rgba(15,23,42,.15)}
+
+.day small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li span{overflow-wrap:anywhere}
+html[data-theme="light"] .good{color:#15803d}
+html[data-theme="light"] .bad{color:#be123c}
+html[data-theme="light"] .dow{color:#64748b}
+html[data-theme="light"] .day small{color:#0369a1}
+html[data-theme="light"] .day.today{background:rgba(14,165,233,.15)}

@@ -63,3 +63,33 @@ describe('QA edge cases', () => {
     expect(rolling7(shifts).worst).toBe(28*3600)
   })
 })
+
+import { paidByDay, paidOnDate, calcShift } from './calc'
+describe('audit fixes', () => {
+  it('late-night boundary exact to the second', () => {
+    expect(shiftCalc('21:59:30','22:00:30',0).late).toBe(30)
+    expect(shiftCalc('04:59:30','05:00:30',0).late).toBe(30)
+  })
+  it('negative break does not inflate pay', () => expect(shiftCalc('09:00:00','17:00:00',-60).paid).toBe(8*3600))
+  it('invalid times rejected', () => { expect(toSec('25:00:00')).toBeNull(); expect(toSec('ab:cd')).toBeNull(); expect(shiftCalc('99:99','17:00',0)).toEqual({paid:0,late:0}) })
+  it('overnight paid split across calendar days', () => {
+    const sh=[{work_date:'2026-12-17',start_time:'22:00:00',end_time:'06:00:00',break_minutes:0}]
+    expect(paidByDay(sh)).toEqual({'2026-12-17':2*3600,'2026-12-18':6*3600})
+    expect(paidOnDate(sh,'2026-12-18')).toBe(6*3600)
+  })
+  it('rolling7 from excludes old historical breach', () => {
+    const day=(d)=>({work_date:d,start_time:'09:00:00',end_time:'17:00:00',break_minutes:0})
+    const old=['2026-11-01','2026-11-02','2026-11-03','2026-11-04','2026-11-05'].map(day)
+    expect(rolling7(old).worst).toBe(40*3600)
+    expect(rolling7(old,{from:'2026-12-17'}).worst).toBe(0)
+  })
+  it('periodRange month-end is real last day', () => {
+    expect(periodRange('2027-02',0).end).toBe('2027-02-28')
+    expect(periodRange('2028-02',0).end).toBe('2028-02-29')
+  })
+  it('clock-out after >24h via end_date', () => {
+    const c=calcShift({work_date:'2026-12-17',end_date:'2026-12-19',start_time:'09:00:00',end_time:'10:00:00',break_minutes:0})
+    expect(c.paid).toBe(49*3600)
+  })
+  it('payFor sanitizes bad rate', () => expect(payFor([{start_time:'09:00:00',end_time:'17:00:00'}],NaN,NaN).pay).toBe(0))
+})
