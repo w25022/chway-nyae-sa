@@ -33,6 +33,7 @@ const T = {
     total: 'စုစုပေါင်း', workDays: 'အလုပ်ရက်', days: 'ရက်', late: 'ညချိန်', estPay: 'ခန့်မှန်းလစာ',
     withPlans: 'ကြိုထည့်ထားတာပါ ပေါင်းရင်', planAdd: 'ကြိုထည့်ရန်', planShift: 'Shift ကြိုထည့်မယ်',
     dayOff: 'နားချင်တဲ့ရက်', dayOffShort: 'နား', defaultJob: 'အလုပ် 1', save: 'သိမ်းမယ်', doneRecord: 'လုပ်ပြီးပြီ — မှတ်မယ်',
+    noShiftsDay: 'ဒီရက်မှာ shift မရှိဘူး', noPlansDay: 'ဒီရက်မှာ ကြိုထည့်ထားတာ မရှိဘူး',
     patterns: 'Shift ပုံစံများ', patName: 'နာမည် (ဥပမာ ညဆိုင်း)',
     jobs: 'အလုပ်များ', jobsNote: 'အချိန်ပိုင်းအလုပ် 2 ခု 3 ခု လုပ်တဲ့သူတွေအတွက် — အလုပ်တစ်ခုချင်းစီ နာမည်နဲ့ တစ်နာရီလုပ်ခ ထည့်ထားလို့ရတယ်။ 7 ရက် cap က အလုပ်အားလုံးပေါင်း တွက်ပေးတယ်။',
     jobName: 'အလုပ်နာမည်', perHour: 'တစ်နာရီ ¥', addJob: 'အလုပ်ထည့်မယ်',
@@ -60,6 +61,7 @@ const T = {
     total: '合計', workDays: '勤務日数', days: '日', late: '深夜', estPay: '給与見込み',
     withPlans: '予定を含めると', planAdd: '予定を追加', planShift: 'シフト予定',
     dayOff: '休み希望', dayOffShort: '休み', defaultJob: '勤務先1', save: '保存', doneRecord: '勤務済みとして記録',
+    noShiftsDay: 'この日のシフトはありません', noPlansDay: 'この日の予定はありません',
     patterns: 'シフトパターン', patName: '名前 (例: 夜勤)',
     jobs: '勤務先', jobsNote: '複数のバイトをしている人向け — 勤務先ごとに名前と時給を設定できます。7日間の上限は全勤務先の合計で計算します。',
     jobName: '勤務先名', perHour: '時給 ¥', addJob: '勤務先を追加',
@@ -87,6 +89,7 @@ const T = {
     total: 'Total', workDays: 'Work days', days: 'days', late: 'Late-night', estPay: 'Est. pay',
     withPlans: 'Including planned', planAdd: 'Add plan', planShift: 'Plan shift',
     dayOff: 'Day off request', dayOffShort: 'Off', defaultJob: 'Job 1', save: 'Save', doneRecord: 'Done — record it',
+    noShiftsDay: 'No shifts on this day', noPlansDay: 'No plans on this day',
     patterns: 'Shift Patterns', patName: 'Name (e.g. Night shift)',
     jobs: 'Jobs', jobsNote: 'For people with 2–3 part-time jobs — set a name and hourly rate per job. The 7-day cap sums all jobs.',
     jobName: 'Job name', perHour: 'Per hour ¥', addJob: 'Add Job',
@@ -124,6 +127,7 @@ export default function App() {
   const [form, setForm] = useState({ work_date: todayStr(), start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
   const [pat, setPat] = useState({ name: '', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0 })
   const [planDay, setPlanDay] = useState(null)
+  const [selectedDay, setSelectedDay] = useState(todayStr())
   const [planForm, setPlanForm] = useState({ kind: 'shift', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
 
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id) }, [])
@@ -182,7 +186,7 @@ export default function App() {
 
   const open = shifts.find((s) => !s.end_time)
   const openElapsed = open ? Math.max(0, (now.getTime() - (open.started_at ? new Date(open.started_at).getTime() : new Date(open.work_date + 'T' + open.start_time).getTime())) / 1000) : 0
-  async function clockIn() { if (open) return; await addRow('shifts', { work_date: todayStr(), start_time: nowTime(), end_time: null, break_minutes: 0, job_id: validJobId(clockJob), started_at: new Date().toISOString() }, setShifts) }
+  async function clockIn() { if (open) return; setSelectedDay(todayStr()); await addRow('shifts', { work_date: todayStr(), start_time: nowTime(), end_time: null, break_minutes: 0, job_id: validJobId(clockJob), started_at: new Date().toISOString() }, setShifts) }
   async function clockOut() {
     if (!open) return
     const end = nowTime(), endDate = todayStr()
@@ -209,6 +213,8 @@ export default function App() {
     return { job: j, start, end, ...payFor(list, j.rate, settings.late_night_bonus) }
   })
   const monthPlans = plans.filter((p) => p.plan_date.startsWith(month))
+  const dayShifts = shifts.filter((s) => s.work_date === selectedDay)
+  const dayPlans = plans.filter((p) => p.plan_date === selectedDay)
   const planRows = plans.filter((p) => p.kind === 'shift' && p.plan_date >= todayStr()).map((p) => ({ work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes, job_id: p.job_id || 'default' }))
   const projectedByJob = payByJob([...monthShifts, ...planRows.filter((p) => p.work_date.startsWith(month))])
   const projected = { paid: projectedByJob.reduce((a, x) => a + x.paid, 0), pay: projectedByJob.reduce((a, x) => a + x.pay, 0) }
@@ -218,7 +224,7 @@ export default function App() {
   const [y, m] = month.split('-').map(Number)
   const firstDow = new Date(y, m - 1, 1).getDay()
   const daysInMonth = new Date(y, m, 0).getDate()
-  const moveMonth = (d) => { const dt = new Date(y, m - 1 + d, 1); setMonth(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`) }
+  const moveMonth = (d) => { const dt = new Date(y, m - 1 + d, 1); const nm = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`; setMonth(nm); setSelectedDay(todayStr().startsWith(nm) ? todayStr() : nm + '-01'); setPlanDay(null) }
   const jobSelect = (value, onChange) => jobs.length > 1 && (
     <select value={value} onChange={onChange}>{jobs.map((j) => <option key={j.id} value={j.id}>{displayJobName(j.name)}</option>)}</select>
   )
@@ -264,18 +270,19 @@ export default function App() {
           <input type="time" step="1" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} />
           <label>{t.breakMin}<input type="number" min="0" value={form.break_minutes} onChange={(e) => setForm({ ...form, break_minutes: +e.target.value })} /></label>
           {editId
-            ? <><button onClick={() => { if (!isDate(form.work_date) || !isTime(form.start_time) || !isTime(form.end_time)) return alert(t.invalid); if (form.start_time === form.end_time && !confirm(t.confirm24)) return; const v = { ...form, break_minutes: Math.max(0, num(form.break_minutes)), job_id: validJobId(form.job_id), end_date: undefined }; setShifts((l) => { const n = l.map((x) => x.id === editId ? { ...x, ...v } : x); local.set('shifts', n); return n }); setEditId(null) }}>{t.saveEdit}</button>
+            ? <><button onClick={() => { if (!isDate(form.work_date) || !isTime(form.start_time) || !isTime(form.end_time)) return alert(t.invalid); if (form.start_time === form.end_time && !confirm(t.confirm24)) return; const v = { ...form, break_minutes: Math.max(0, num(form.break_minutes)), job_id: validJobId(form.job_id), end_date: undefined }; setShifts((l) => { const n = l.map((x) => x.id === editId ? { ...x, ...v } : x); local.set('shifts', n); return n }); setEditId(null); setSelectedDay(form.work_date); setMonth(form.work_date.slice(0, 7)) }}>{t.saveEdit}</button>
               <button onClick={() => setEditId(null)}>{t.cancel}</button></>
-            : <button onClick={() => { if (!isDate(form.work_date) || !isTime(form.start_time) || !isTime(form.end_time)) return alert(t.invalid); if (form.start_time === form.end_time && !confirm(t.confirm24)) return; addRow('shifts', { ...form, break_minutes: Math.max(0, num(form.break_minutes)), job_id: validJobId(form.job_id) }, setShifts) }}>{t.add}</button>}
+            : <button onClick={() => { if (!isDate(form.work_date) || !isTime(form.start_time) || !isTime(form.end_time)) return alert(t.invalid); if (form.start_time === form.end_time && !confirm(t.confirm24)) return; addRow('shifts', { ...form, break_minutes: Math.max(0, num(form.break_minutes)), job_id: validJobId(form.job_id) }, setShifts); setSelectedDay(form.work_date); setMonth(form.work_date.slice(0, 7)) }}>{t.add}</button>}
         </div>
         <p>{t.duration}: {fmtDur(shiftCalc(form.start_time, form.end_time, form.break_minutes).paid)}</p>
-        <ul>
-          {[...monthShifts].sort((a, b) => a.work_date.localeCompare(b.work_date)).map((s) => (
+        <p className="note">{selectedDay}</p>
+        {dayShifts.length === 0 ? <p className="note">{t.noShiftsDay}</p> : <ul>
+          {[...dayShifts].sort((a, b) => a.start_time.localeCompare(b.start_time)).map((s) => (
             <li key={s.id}><span>{jobs.length > 1 ? jobName(s.job_id) + ' · ' : ''}{s.work_date} {s.start_time}–{s.end_time || '…'} ({s.end_time ? fmtDur(calcShift(s).paid) : t.working})</span>
               <button onClick={() => { setEditId(s.id); setForm({ work_date: s.work_date, start_time: s.start_time, end_time: s.end_time || '22:00:00', break_minutes: s.break_minutes || 0, job_id: s.job_id || 'default' }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.edit}</button>
               <button onClick={() => confirm(t.delConfirm) && delRow('shifts', s.id, setShifts)}>{t.del}</button></li>
           ))}
-        </ul>
+        </ul>}
       </section>
 
       <section className="card">
@@ -292,7 +299,7 @@ export default function App() {
             const plan = plans.find((p) => p.plan_date === ds)
             const worked = shifts.some((s) => s.work_date === ds)
             return (
-              <button key={d} className={'day' + (ds === todayStr() ? ' today' : '')} onClick={() => setPlanDay(ds)}>
+              <button key={d} className={'day' + (ds === todayStr() ? ' today' : '') + (ds === selectedDay ? ' selected' : '')} onClick={() => { setSelectedDay(ds); setPlanDay(ds); if (!editId) setForm((f) => ({ ...f, work_date: ds })) }}>
                 {d}{worked && ' ●'}{plan && <small>{plan.kind === 'day_off' ? t.dayOffShort : `${plan.start_time?.slice(0, 5)}–${plan.end_time?.slice(0, 5)}`}</small>}
               </button>
             )
@@ -315,13 +322,13 @@ export default function App() {
             </div>
           </div>
         )}
-        <ul>
-          {monthPlans.map((p) => (
+        {dayPlans.length === 0 ? <p className="note">{t.noPlansDay}</p> : <ul>
+          {dayPlans.map((p) => (
             <li key={p.id}><span>{p.plan_date} {p.kind === 'day_off' ? t.dayOff : `${jobs.length > 1 ? jobName(p.job_id) + ' ' : ''}${p.start_time}–${p.end_time}`}</span>
               {p.kind === 'shift' && <button onClick={async () => { await addRow('shifts', { work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes, job_id: p.job_id || 'default' }, setShifts); delRow('plan_entries', p.id, setPlans) }}>{t.doneRecord}</button>}
               <button onClick={() => confirm(t.delConfirm) && delRow('plan_entries', p.id, setPlans)}>{t.del}</button></li>
           ))}
-        </ul>
+        </ul>}
       </section>
 
       <section className="card">
