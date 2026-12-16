@@ -7,15 +7,92 @@ const local = {
   set(k, v) { localStorage.setItem('wh_' + k, JSON.stringify(v)) },
 }
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
-const y0 = (m) => +m.slice(0, 4)
-const m0 = (m) => +m.slice(5, 7)
 const localKey = (t) => t === 'shift_patterns' ? 'patterns' : t === 'plan_entries' ? 'plans' : t === 'jobs' ? 'jobs' : 'shifts'
 
 const T = {
-  my: { title:'အလုပ်ချိန် App', start:'အလုပ်စပြီ', end:'အလုပ်ပြီးပြီ', manual:'Shift ကိုယ်တိုင်ထည့်ရန်', add:'ထည့်မယ်', jobs:'အလုပ်များ', patterns:'Shift ပုံစံများ', settings:'ဆက်တင်', backup:'Backup' },
-  ja: { title:'勤務時間アプリ', start:'出勤', end:'退勤', manual:'シフトを手入力', add:'追加', jobs:'勤務先', patterns:'シフトパターン', settings:'設定', backup:'バックアップ' },
-  en: { title:'Work Hours App', start:'Clock In', end:'Clock Out', manual:'Add Shift Manually', add:'Add', jobs:'Jobs', patterns:'Shift Patterns', settings:'Settings', backup:'Backup' },
+  my: {
+    title: 'အလုပ်ချိန် App', note: 'Data က ဒီဖုန်းထဲမှာပဲ သိမ်းထားတယ် — offline လည်း သုံးလို့ရတယ်',
+    roll7: 'ဆက်တိုက် 7 ရက်', capOver: '⚠ cap ကျော်နေပြီ', capLeft: 'နောက်ထပ် လုပ်လို့ရသေးတာ',
+    planCapOver: '⚠ ကြိုထည့်ထားတဲ့ shift တွေအတိုင်းဆို 7 ရက် cap ကျော်မယ်',
+    holidayNote: '(ပိတ်ရက်: တရက် 8h စည်းမျဉ်း)', today: 'ဒီနေ့', holidayOver: '⚠ ပိတ်ရက် တရက် 8 နာရီ ကျော်နေပြီ',
+    forgot: '⚠ အလုပ်ပြီး နှိပ်ဖို့ မေ့နေလား? 12 နာရီကျော်ပြီ',
+    start: 'အလုပ်စပြီ', end: 'အလုပ်ပြီးပြီ', manual: 'Shift ကိုယ်တိုင်ထည့်ရန်',
+    breakMin: 'နားချိန်(မိနစ်)', break: 'နားချိန်', add: 'ထည့်မယ်', saveEdit: 'ပြင်ပြီးသိမ်းမယ်',
+    cancel: 'မပြင်တော့ဘူး', duration: 'ကြာချိန်', working: 'လုပ်နေဆဲ', edit: 'ပြင်', del: 'ဖျက်',
+    total: 'စုစုပေါင်း', workDays: 'အလုပ်ရက်', days: 'ရက်', late: 'ညချိန်', estPay: 'ခန့်မှန်းလစာ',
+    withPlans: 'ကြိုထည့်ထားတာပါ ပေါင်းရင်', planAdd: 'ကြိုထည့်ရန်', planShift: 'Shift ကြိုထည့်မယ်',
+    dayOff: '休み希望 (နားချင်တဲ့ရက်)', save: 'သိမ်းမယ်', doneRecord: 'လုပ်ပြီးပြီ — မှတ်မယ်',
+    patterns: 'Shift ပုံစံများ', patName: 'နာမည် (ဥပမာ ညဆိုင်း)',
+    jobs: 'အလုပ်များ', jobsNote: 'အချိန်ပိုင်းအလုပ် 2 ခု 3 ခု လုပ်တဲ့သူတွေအတွက် — အလုပ်တစ်ခုချင်းစီ နာမည်နဲ့ တစ်နာရီလုပ်ခ ထည့်ထားလို့ရတယ်။ 7 ရက် cap က အလုပ်အားလုံးပေါင်း တွက်ပေးတယ်။',
+    jobName: 'အလုပ်နာမည် (ဥပမာ JCC)', perHour: 'တစ်နာရီ ¥', addJob: 'အလုပ်ထည့်မယ်',
+    closing: '締め日', monthEnd: 'လကုန်', daySuffix: ' ရက်', period: '締め期間',
+    backup: 'Backup', backupWarn: '⚠ Backup မထုတ်တာ ကြာပြီ — အခု ထုတ်သိမ်းထားပါ',
+    backupNote: 'ဖုန်းပြောင်းရင် / browser data ရှင်းလိုက်ရင် data ပျောက်နိုင်တယ် — တလတခါ backup ထုတ်သိမ်းထားပါ',
+    disclaimer: 'ဒီ app က အလုပ်ချိန်တွက်ပေးတဲ့ tool ပဲ၊ ဥပဒေနဲ့ ကိုက်ညီကြောင်း အာမမခံဘူး — နောက်ဆုံးစစ်ဆေးမှုက ကိုယ်တိုင်လုပ်ပါ။ နားချိန်က ညချိန်ပြင်ပက အရင်နှုတ်တယ်လို့ ခန့်မှန်းတွက်ထားတယ်။',
+    exportJson: 'Backup ထုတ်မယ် (JSON)', importJson: 'Backup ပြန်ထည့်မယ်', exportCsv: 'ဒီလ CSV ထုတ်မယ်',
+    settings: 'ဆက်တင်', hourly: 'တစ်နာရီလုပ်ခ ¥', lateBonus: 'ညချိန် အပို %',
+    holidayMode: 'ကျောင်းပိတ်ရက်ရှည် mode (တရက် 8 နာရီ)', showCap: '28 နာရီ cap တွက်ပြမယ်', capHours: '7 ရက် cap (နာရီ)',
+    confirm24: 'စချိန်နဲ့ ပြီးချိန် တူနေတယ် — 24 နာရီ shift အဖြစ် တွက်မယ်။ သေချာလား?',
+    confirmImport: 'လက်ရှိ data ကို backup file နဲ့ အစားထိုးမယ်။ ဆက်လုပ်မလား?',
+    imported: 'Backup ပြန်ထည့်ပြီးပြီ ✅', importFail: 'File ဖတ်လို့မရဘူး',
+    dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  },
+  ja: {
+    title: '勤務時間アプリ', note: 'データはこの端末にのみ保存されます — オフラインでも使えます',
+    roll7: '直近7日間', capOver: '⚠ 上限を超えています', capLeft: 'あと働ける時間',
+    planCapOver: '⚠ 予定シフト通りに働くと7日間の上限を超えます',
+    holidayNote: '(長期休業: 1日8時間)', today: '今日', holidayOver: '⚠ 長期休業の1日8時間を超えています',
+    forgot: '⚠ 退勤を押し忘れていませんか? 12時間を超えています',
+    start: '出勤', end: '退勤', manual: 'シフトを手入力',
+    breakMin: '休憩(分)', break: '休憩', add: '追加', saveEdit: '修正を保存',
+    cancel: 'キャンセル', duration: '勤務時間', working: '勤務中', edit: '修正', del: '削除',
+    total: '合計', workDays: '勤務日数', days: '日', late: '深夜', estPay: '給与見込み',
+    withPlans: '予定を含めると', planAdd: '予定を追加', planShift: 'シフト予定',
+    dayOff: '休み希望', save: '保存', doneRecord: '勤務済みとして記録',
+    patterns: 'シフトパターン', patName: '名前 (例: 夜勤)',
+    jobs: '勤務先', jobsNote: '複数のバイトをしている人向け — 勤務先ごとに名前と時給を設定できます。7日間の上限は全勤務先の合計で計算します。',
+    jobName: '勤務先名 (例: JCC)', perHour: '時給 ¥', addJob: '勤務先を追加',
+    closing: '締め日', monthEnd: '月末', daySuffix: '日', period: '締め期間',
+    backup: 'バックアップ', backupWarn: '⚠ バックアップが古いです — 今すぐ保存してください',
+    backupNote: '機種変更やブラウザデータ削除でデータが消える可能性があります — 月1回バックアップしてください',
+    disclaimer: 'このアプリは勤務時間の計算ツールであり、法令遵守を保証するものではありません。休憩は深夜時間外から先に差し引く近似計算です。',
+    exportJson: 'バックアップ保存 (JSON)', importJson: 'バックアップ復元', exportCsv: '今月のCSV保存',
+    settings: '設定', hourly: '時給 ¥', lateBonus: '深夜割増 %',
+    holidayMode: '長期休業モード (1日8時間)', showCap: '28時間上限を表示', capHours: '7日間上限 (時間)',
+    confirm24: '開始と終了が同じです — 24時間シフトとして計算します。よろしいですか?',
+    confirmImport: '現在のデータをバックアップで置き換えます。続けますか?',
+    imported: '復元しました ✅', importFail: 'ファイルを読めません',
+    dow: ['日', '月', '火', '水', '木', '金', '土'],
+  },
+  en: {
+    title: 'Work Hours App', note: 'Data stays on this phone only — works offline',
+    roll7: 'Rolling 7 days', capOver: '⚠ Over the cap by', capLeft: 'Still allowed',
+    planCapOver: '⚠ Planned shifts would exceed the 7-day cap',
+    holidayNote: '(holiday: 8h/day rule)', today: 'Today', holidayOver: '⚠ Over the 8h/day holiday limit',
+    forgot: '⚠ Forgot to clock out? Over 12 hours open',
+    start: 'Clock In', end: 'Clock Out', manual: 'Add Shift Manually',
+    breakMin: 'Break (min)', break: 'Break', add: 'Add', saveEdit: 'Save Edit',
+    cancel: 'Cancel', duration: 'Duration', working: 'working', edit: 'Edit', del: 'Delete',
+    total: 'Total', workDays: 'Work days', days: 'days', late: 'Late-night', estPay: 'Est. pay',
+    withPlans: 'Including planned', planAdd: 'Add plan', planShift: 'Plan shift',
+    dayOff: 'Day off request', save: 'Save', doneRecord: 'Done — record it',
+    patterns: 'Shift Patterns', patName: 'Name (e.g. Night shift)',
+    jobs: 'Jobs', jobsNote: 'For people with 2–3 part-time jobs — set a name and hourly rate per job. The 7-day cap sums all jobs.',
+    jobName: 'Job name (e.g. JCC)', perHour: 'Per hour ¥', addJob: 'Add Job',
+    closing: 'Closing day', monthEnd: 'Month end', daySuffix: '', period: 'Period',
+    backup: 'Backup', backupWarn: '⚠ Backup is old — export one now',
+    backupNote: 'Changing phones or clearing browser data can erase everything — export a backup monthly',
+    disclaimer: 'Calculator tool only — not a legal compliance guarantee. Breaks are approximated as taken outside late-night hours first.',
+    exportJson: 'Export Backup (JSON)', importJson: 'Import Backup', exportCsv: 'Export Month CSV',
+    settings: 'Settings', hourly: 'Hourly rate ¥', lateBonus: 'Late-night bonus %',
+    holidayMode: 'Long-holiday mode (8h/day)', showCap: 'Show 28h cap', capHours: '7-day cap (hours)',
+    confirm24: 'Start and end are the same — counts as a 24h shift. Sure?',
+    confirmImport: 'Replace current data with this backup file?',
+    imported: 'Backup imported ✅', importFail: 'Could not read file',
+    dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  },
 }
+
 export default function App() {
   const [lang, setLang] = useState(() => local.get('lang', 'my'))
   const t = T[lang] || T.my
@@ -23,7 +100,7 @@ export default function App() {
   const [shifts, setShifts] = useState(() => local.get('shifts', []))
   const [patterns, setPatterns] = useState(() => local.get('patterns', []))
   const [plans, setPlans] = useState(() => local.get('plans', []))
-  const [jobs, setJobs] = useState(() => local.get('jobs', [{ id: 'default', name: 'အလုပ် 1', rate: 1150 }]))
+  const [jobs, setJobs] = useState(() => local.get('jobs', [{ id: 'default', name: 'Job 1', rate: 1150 }]))
   const [jobForm, setJobForm] = useState({ name: '', rate: 1150, closing_day: 0 })
   const [clockJob, setClockJob] = useState('default')
   const [editId, setEditId] = useState(null)
@@ -35,7 +112,7 @@ export default function App() {
   const [planDay, setPlanDay] = useState(null)
   const [planForm, setPlanForm] = useState({ kind: 'shift', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
 
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t) }, [])
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id) }, [])
 
   async function addRow(table, row, setList) {
     const r = { ...row, id: uid() }
@@ -54,29 +131,34 @@ export default function App() {
   }
   function importJSON(e) {
     const f = e.target.files[0]; if (!f) return
-    f.text().then((t) => { try { const d = JSON.parse(t)
-      if (!d || typeof d !== 'object' || (d.shifts && !Array.isArray(d.shifts)) || (d.jobs && !Array.isArray(d.jobs))) throw new Error('invalid')
-      if (!confirm('လက်ရှိ data ကို backup file နဲ့ အစားထိုးမယ်။ ဆက်လုပ်မလား?')) return
-      exportJSON() // safety backup of current data first
-      if (d.shifts) { setShifts(d.shifts); local.set('shifts', d.shifts) }
-      if (d.jobs) { setJobs(d.jobs); local.set('jobs', d.jobs) }
-      if (d.plans) { setPlans(d.plans); local.set('plans', d.plans) }
-      if (d.patterns) { setPatterns(d.patterns); local.set('patterns', d.patterns) }
-      if (d.settings) saveSettings(d.settings)
-      alert('Backup ပြန်ထည့်ပြီးပြီ ✅')
-    } catch { alert('File ဖတ်လို့မရဘူး') } })
+    f.text().then((txt) => {
+      try {
+        const d = JSON.parse(txt)
+        if (!d || typeof d !== 'object' || (d.shifts && !Array.isArray(d.shifts)) || (d.jobs && !Array.isArray(d.jobs))) throw new Error('invalid')
+        if (!confirm(t.confirmImport)) return
+        exportJSON()
+        if (d.shifts) { setShifts(d.shifts); local.set('shifts', d.shifts) }
+        if (d.jobs) { setJobs(d.jobs); local.set('jobs', d.jobs) }
+        if (d.plans) { setPlans(d.plans); local.set('plans', d.plans) }
+        if (d.patterns) { setPatterns(d.patterns); local.set('patterns', d.patterns) }
+        if (d.settings) saveSettings(d.settings)
+        alert(t.imported)
+      } catch { alert(t.importFail) }
+    })
   }
-  const csvCell = (v) => { const s = String(v); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s.includes(',') ? '"' + s.replaceAll('"','""') + '"' : s }
+  const jobRate = (id) => jobs.find((j) => j.id === id)?.rate ?? settings.hourly_rate
+  const jobName = (id) => jobs.find((j) => j.id === id)?.name ?? 'Job 1'
+  const csvCell = (v) => { const s = String(v); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s.includes(',') ? '"' + s.replaceAll('"', '""') + '"' : s }
   function exportCSV() {
-    const rows = [['date','job','start','end','break_min','paid_hours','late_hours','pay_yen']]
-    for (const sh of [...monthShifts].sort((a,b)=>a.work_date.localeCompare(b.work_date))) {
+    const rows = [['date', 'job', 'start', 'end', 'break_min', 'paid_hours', 'late_hours', 'pay_yen']]
+    for (const sh of [...monthShifts].sort((a, b) => a.work_date.localeCompare(b.work_date))) {
       if (!sh.end_time) continue
       const c = shiftCalc(sh.start_time, sh.end_time, sh.break_minutes || 0)
       const rate = jobRate(sh.job_id)
-      rows.push([sh.work_date, jobName(sh.job_id), sh.start_time, sh.end_time, sh.break_minutes||0, (c.paid/3600).toFixed(2), (c.late/3600).toFixed(2), Math.round((c.paid/3600)*rate + (c.late/3600)*rate*settings.late_night_bonus)])
+      rows.push([sh.work_date, jobName(sh.job_id), sh.start_time, sh.end_time, sh.break_minutes || 0, (c.paid / 3600).toFixed(2), (c.late / 3600).toFixed(2), Math.round((c.paid / 3600) * rate + (c.late / 3600) * rate * settings.late_night_bonus)])
     }
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r=>r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' }))
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' }))
     a.download = `work-hours-${month}.csv`; a.click(); URL.revokeObjectURL(a.href)
   }
 
@@ -92,8 +174,6 @@ export default function App() {
   const capSec = capHours * 3600
   const roll = useMemo(() => rolling7(shifts), [shifts])
   const monthShifts = shifts.filter((s) => s.work_date.startsWith(month))
-  const jobRate = (id) => jobs.find((j) => j.id === id)?.rate ?? settings.hourly_rate
-  const jobName = (id) => jobs.find((j) => j.id === id)?.name ?? 'အလုပ် 1'
   const payByJob = (list) => jobs.map((j) => ({ job: j, ...payFor(list.filter((x) => (x.job_id || 'default') === j.id), j.rate, settings.late_night_bonus) }))
   const monthByJob = payByJob(monthShifts)
   const monthPay = { paid: monthByJob.reduce((a, x) => a + x.paid, 0), late: monthByJob.reduce((a, x) => a + x.late, 0), pay: monthByJob.reduce((a, x) => a + x.pay, 0) }
@@ -107,31 +187,40 @@ export default function App() {
   const projectedByJob = payByJob([...monthShifts, ...planRows.filter((p) => p.work_date.startsWith(month))])
   const projected = { paid: projectedByJob.reduce((a, x) => a + x.paid, 0), pay: projectedByJob.reduce((a, x) => a + x.pay, 0) }
   const projectedRoll = rolling7([...shifts, ...planRows])
+  const todayPaid = shifts.filter((x) => x.work_date === todayStr() && x.end_time).reduce((acc, x) => acc + shiftCalc(x.start_time, x.end_time, x.break_minutes || 0).paid, 0)
 
   const [y, m] = month.split('-').map(Number)
   const firstDow = new Date(y, m - 1, 1).getDay()
   const daysInMonth = new Date(y, m, 0).getDate()
   const moveMonth = (d) => { const dt = new Date(y, m - 1 + d, 1); setMonth(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`) }
-
+  const jobSelect = (value, onChange) => jobs.length > 1 && (
+    <select value={value} onChange={onChange}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>
+  )
 
   return (
     <div className="wrap">
       <h1>{t.title}</h1>
-      <div className="row">{[['my','မြန်မာ'],['ja','日本語'],['en','English']].map(([l,n]) => <button key={l} onClick={() => setLanguage(l)} style={lang===l?{background:'#2563eb',color:'#fff'}:{}}>{n}</button>)}</div>
-      <p className="note">Data က ဒီဖုန်းထဲမှာပဲ သိမ်းထားတယ် — offline လည်း သုံးလို့ရတယ်</p>
+      <div className="row">{[['my', 'မြန်မာ'], ['ja', '日本語'], ['en', 'English']].map(([l, n]) => (
+        <button key={l} onClick={() => setLanguage(l)} style={lang === l ? { background: '#2563eb', color: '#fff' } : {}}>{n}</button>
+      ))}</div>
+      <p className="note">{t.note}</p>
 
       <section className="card hero">
         {settings.show_cap !== false && <>
-        <div>ဆက်တိုက် 7 ရက်: <b>{fmtDur(roll.current)}</b> / {capHours}h{settings.holiday_mode ? ' (ပိတ်ရက်: တရက် 8h စည်းမျဉ်း)' : ''}</div>
-        <div className={roll.current > capSec ? 'bad' : 'good'}>
-          {roll.current > capSec ? `⚠ cap ကျော်နေပြီ ${fmtDur(roll.current - capSec)}` : `နောက်ထပ် လုပ်လို့ရသေးတာ ${fmtDur(capSec - roll.current)}`}
-        </div>
-        {settings.holiday_mode && (() => { const todayPaid = shifts.filter((x) => x.work_date === todayStr() && x.end_time).reduce((acc, x) => acc + shiftCalc(x.start_time, x.end_time, x.break_minutes || 0).paid, 0); return todayPaid > 8 * 3600 ? <div className="bad">⚠ ဒီနေ့ {fmtDur(todayPaid)} — ပိတ်ရက် တရက် 8 နာရီ ကျော်နေပြီ</div> : <div className="good">ဒီနေ့ {fmtDur(todayPaid)} / 8h</div> })()}
-        {projectedRoll.worst > capSec && <div className="bad">⚠ ကြိုထည့်ထားတဲ့ shift တွေအတိုင်းဆို 7 ရက် cap ကျော်မယ် ({fmtDur(projectedRoll.worst)})</div>}
+          <div>{t.roll7}: <b>{fmtDur(roll.current)}</b> / {capHours}h{settings.holiday_mode ? ' ' + t.holidayNote : ''}</div>
+          <div className={roll.current > capSec ? 'bad' : 'good'}>
+            {roll.current > capSec ? `${t.capOver} ${fmtDur(roll.current - capSec)}` : `${t.capLeft} ${fmtDur(capSec - roll.current)}`}
+          </div>
+          {settings.holiday_mode && (todayPaid > 8 * 3600
+            ? <div className="bad">{t.today} {fmtDur(todayPaid)} — {t.holidayOver}</div>
+            : <div className="good">{t.today} {fmtDur(todayPaid)} / 8h</div>)}
+          {projectedRoll.worst > capSec && <div className="bad">{t.planCapOver} ({fmtDur(projectedRoll.worst)})</div>}
         </>}
         <div className="clock">{now.toTimeString().slice(0, 8)}</div>
-        {open && (toSec(nowTime()) - toSec(open.start_time) + 86400) % 86400 > 12 * 3600 && <div className="bad">⚠ အလုပ်ပြီး နှိပ်ဖို့ မေ့နေလား? {open.start_time} ကတည်းက ဖွင့်ထားတာ 12 နာရီကျော်ပြီ</div>}
-        {!open && jobs.length > 1 && <div className="row">{jobs.map((j) => <button key={j.id} onClick={() => setClockJob(j.id)} style={clockJob === j.id ? { background: '#2563eb', color: '#fff' } : {}}>{j.name}</button>)}</div>}
+        {open && (toSec(nowTime()) - toSec(open.start_time) + 86400) % 86400 > 12 * 3600 && <div className="bad">{t.forgot}</div>}
+        {!open && jobs.length > 1 && <div className="row" style={{ justifyContent: 'center' }}>{jobs.map((j) => (
+          <button key={j.id} onClick={() => setClockJob(j.id)} style={clockJob === j.id ? { background: '#2563eb', color: '#fff' } : {}}>{j.name}</button>
+        ))}</div>}
         {open
           ? <button className="big" onClick={clockOut}>{t.end} ({open.start_time})</button>
           : <button className="big" onClick={clockIn}>{t.start}</button>}
@@ -140,34 +229,34 @@ export default function App() {
       <section className="card">
         <h2>{t.manual}</h2>
         <div className="row">
-          {jobs.length > 1 && <select value={form.job_id} onChange={(e) => setForm({ ...form, job_id: e.target.value })}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>}
+          {jobSelect(form.job_id, (e) => setForm({ ...form, job_id: e.target.value }))}
           <input type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} />
           <input type="time" step="1" value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} />
           <input type="time" step="1" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} />
-          <label>နားချိန်(မိနစ်)<input type="number" value={form.break_minutes} onChange={(e) => setForm({ ...form, break_minutes: +e.target.value })} /></label>
+          <label>{t.breakMin}<input type="number" value={form.break_minutes} onChange={(e) => setForm({ ...form, break_minutes: +e.target.value })} /></label>
           {editId
-            ? <><button onClick={() => { setShifts((l) => { const n = l.map((x) => x.id === editId ? { ...x, ...form } : x); local.set('shifts', n); return n }); setEditId(null) }}>ပြင်ပြီးသိမ်းမယ်</button>
-              <button onClick={() => setEditId(null)}>မပြင်တော့ဘူး</button></>
-            : <button onClick={() => { if (form.start_time === form.end_time && !confirm('စချိန်နဲ့ ပြီးချိန် တူနေတယ် — 24 နာရီ shift အဖြစ် တွက်မယ်။ သေချာလား?')) return; addRow('shifts', form, setShifts) }}>ထည့်မယ်</button>}
+            ? <><button onClick={() => { setShifts((l) => { const n = l.map((x) => x.id === editId ? { ...x, ...form } : x); local.set('shifts', n); return n }); setEditId(null) }}>{t.saveEdit}</button>
+              <button onClick={() => setEditId(null)}>{t.cancel}</button></>
+            : <button onClick={() => { if (form.start_time === form.end_time && !confirm(t.confirm24)) return; addRow('shifts', form, setShifts) }}>{t.add}</button>}
         </div>
-        <p>ကြာချိန်: {fmtDur(shiftCalc(form.start_time, form.end_time, form.break_minutes).paid)}</p>
+        <p>{t.duration}: {fmtDur(shiftCalc(form.start_time, form.end_time, form.break_minutes).paid)}</p>
         <ul>
           {[...monthShifts].sort((a, b) => a.work_date.localeCompare(b.work_date)).map((s) => (
-            <li key={s.id}>{jobs.length > 1 ? jobName(s.job_id) + ' · ' : ''}{s.work_date} {s.start_time}–{s.end_time || '…'} ({s.end_time ? fmtDur(shiftCalc(s.start_time, s.end_time, s.break_minutes).paid) : 'လုပ်နေဆဲ'})
-              <button onClick={() => { setEditId(s.id); setForm({ work_date: s.work_date, start_time: s.start_time, end_time: s.end_time || '22:00:00', break_minutes: s.break_minutes || 0, job_id: s.job_id || 'default' }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>ပြင်</button>
-              <button onClick={() => delRow('shifts', s.id, setShifts)}>ဖျက်</button></li>
+            <li key={s.id}><span>{jobs.length > 1 ? jobName(s.job_id) + ' · ' : ''}{s.work_date} {s.start_time}–{s.end_time || '…'} ({s.end_time ? fmtDur(shiftCalc(s.start_time, s.end_time, s.break_minutes).paid) : t.working})</span>
+              <button onClick={() => { setEditId(s.id); setForm({ work_date: s.work_date, start_time: s.start_time, end_time: s.end_time || '22:00:00', break_minutes: s.break_minutes || 0, job_id: s.job_id || 'default' }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.edit}</button>
+              <button onClick={() => delRow('shifts', s.id, setShifts)}>{t.del}</button></li>
           ))}
         </ul>
       </section>
 
       <section className="card">
-        <div className="row"><button onClick={() => moveMonth(-1)}>◀</button><h2>{month}</h2><button onClick={() => moveMonth(1)}>▶</button></div>
-        <p>စုစုပေါင်း {fmtDur(monthPay.paid)} · အလုပ်ရက် {new Set(monthShifts.map((s) => s.work_date)).size} ရက် · ညချိန် {fmtDur(monthPay.late)} · ခန့်မှန်းလစာ <b>{yen(monthPay.pay)}</b></p>
+        <div className="row"><button onClick={() => moveMonth(-1)}>◀</button><h2 style={{ margin: 0 }}>{month}</h2><button onClick={() => moveMonth(1)}>▶</button></div>
+        <p>{t.total} {fmtDur(monthPay.paid)} · {t.workDays} {new Set(monthShifts.map((s) => s.work_date)).size} {t.days} · {t.late} {fmtDur(monthPay.late)} · {t.estPay} <b>{yen(monthPay.pay)}</b></p>
         {jobs.length > 1 && monthByJob.map((x) => <p key={x.job.id}>• {x.job.name}: {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
-        {periodByJob.map((x) => <p key={x.job.id}>• {x.job.name} 締め期間 ({x.start} ～ {x.end}): {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
-        <p>ကြိုထည့်ထားတာပါ ပေါင်းရင်: {fmtDur(projected.paid)} · {yen(projected.pay)} · 休み希望 {monthPlans.filter((p) => p.kind === 'day_off').length} ရက်</p>
+        {periodByJob.map((x) => <p key={x.job.id}>• {x.job.name} {t.period} ({x.start} ～ {x.end}): {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
+        <p>{t.withPlans}: {fmtDur(projected.paid)} · {yen(projected.pay)} · 休み希望 {monthPlans.filter((p) => p.kind === 'day_off').length} {t.days}</p>
         <div className="cal">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="dow">{d}</div>)}
+          {t.dow.map((d) => <div key={d} className="dow">{d}</div>)}
           {Array.from({ length: firstDow }).map((_, i) => <div key={'x' + i} />)}
           {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
             const ds = `${month}-${String(d).padStart(2, '0')}`
@@ -182,26 +271,26 @@ export default function App() {
         </div>
         {planDay && (
           <div>
-            <h3>{planDay} ကြိုထည့်ရန်</h3>
+            <h3>{planDay} {t.planAdd}</h3>
             <div className="row">
-              <button onClick={() => setPlanForm({ ...planForm, kind: 'shift' })} style={planForm.kind === 'shift' ? { background: '#2563eb', color: '#fff' } : {}}>Shift ကြိုထည့်မယ်</button>
-              <button onClick={() => setPlanForm({ ...planForm, kind: 'day_off' })} style={planForm.kind === 'day_off' ? { background: '#db2777', color: '#fff' } : {}}>休み希望 (နားချင်တဲ့ရက်)</button>
+              <button onClick={() => setPlanForm({ ...planForm, kind: 'shift' })} style={planForm.kind === 'shift' ? { background: '#2563eb', color: '#fff' } : {}}>{t.planShift}</button>
+              <button onClick={() => setPlanForm({ ...planForm, kind: 'day_off' })} style={planForm.kind === 'day_off' ? { background: '#db2777', color: '#fff' } : {}}>{t.dayOff}</button>
               {planForm.kind === 'shift' && <>
-                {jobs.length > 1 && <select value={planForm.job_id} onChange={(e) => setPlanForm({ ...planForm, job_id: e.target.value })}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>}
+                {jobSelect(planForm.job_id, (e) => setPlanForm({ ...planForm, job_id: e.target.value }))}
                 <input type="time" step="1" value={planForm.start_time} onChange={(e) => setPlanForm({ ...planForm, start_time: e.target.value })} />
                 <input type="time" step="1" value={planForm.end_time} onChange={(e) => setPlanForm({ ...planForm, end_time: e.target.value })} />
-                <label>နားချိန်<input type="number" value={planForm.break_minutes} onChange={(e) => setPlanForm({ ...planForm, break_minutes: +e.target.value })} /></label>
+                <label>{t.break}<input type="number" value={planForm.break_minutes} onChange={(e) => setPlanForm({ ...planForm, break_minutes: +e.target.value })} /></label>
                 {patterns.map((p) => <button key={p.id} onClick={() => setPlanForm({ ...planForm, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes })}>{p.name}</button>)}
               </>}
-              <button onClick={async () => { await addRow('plan_entries', { plan_date: planDay, ...planForm }, setPlans); setPlanDay(null) }}>သိမ်းမယ်</button>
+              <button onClick={async () => { await addRow('plan_entries', { plan_date: planDay, ...planForm }, setPlans); setPlanDay(null) }}>{t.save}</button>
             </div>
           </div>
         )}
         <ul>
           {monthPlans.map((p) => (
-            <li key={p.id}>{p.plan_date} {p.kind === 'day_off' ? '休み希望' : `${jobs.length > 1 ? jobName(p.job_id) + ' ' : ''}${p.start_time}–${p.end_time}`}
-              {p.kind === 'shift' && <button onClick={async () => { await addRow('shifts', { work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes, job_id: p.job_id || 'default' }, setShifts); delRow('plan_entries', p.id, setPlans) }}>လုပ်ပြီးပြီ — မှတ်မယ်</button>}
-              <button onClick={() => delRow('plan_entries', p.id, setPlans)}>ဖျက်</button></li>
+            <li key={p.id}><span>{p.plan_date} {p.kind === 'day_off' ? '休み希望' : `${jobs.length > 1 ? jobName(p.job_id) + ' ' : ''}${p.start_time}–${p.end_time}`}</span>
+              {p.kind === 'shift' && <button onClick={async () => { await addRow('shifts', { work_date: p.plan_date, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes, job_id: p.job_id || 'default' }, setShifts); delRow('plan_entries', p.id, setPlans) }}>{t.doneRecord}</button>}
+              <button onClick={() => delRow('plan_entries', p.id, setPlans)}>{t.del}</button></li>
           ))}
         </ul>
       </section>
@@ -209,48 +298,48 @@ export default function App() {
       <section className="card">
         <h2>{t.patterns}</h2>
         <div className="row">
-          <input placeholder="နာမည် (ဥပမာ ညဆိုင်း)" value={pat.name} onChange={(e) => setPat({ ...pat, name: e.target.value })} />
+          <input placeholder={t.patName} value={pat.name} onChange={(e) => setPat({ ...pat, name: e.target.value })} />
           <input type="time" step="1" value={pat.start_time} onChange={(e) => setPat({ ...pat, start_time: e.target.value })} />
           <input type="time" step="1" value={pat.end_time} onChange={(e) => setPat({ ...pat, end_time: e.target.value })} />
-          <label>နားချိန်<input type="number" value={pat.break_minutes} onChange={(e) => setPat({ ...pat, break_minutes: +e.target.value })} /></label>
-          <button onClick={() => pat.name && addRow('shift_patterns', pat, setPatterns)}>သိမ်းမယ်</button>
+          <label>{t.break}<input type="number" value={pat.break_minutes} onChange={(e) => setPat({ ...pat, break_minutes: +e.target.value })} /></label>
+          <button onClick={() => pat.name && addRow('shift_patterns', pat, setPatterns)}>{t.save}</button>
         </div>
-        <ul>{patterns.map((p) => <li key={p.id}>{p.name} {p.start_time}–{p.end_time} <button onClick={() => delRow('shift_patterns', p.id, setPatterns)}>ဖျက်</button></li>)}</ul>
+        <ul>{patterns.map((p) => <li key={p.id}><span>{p.name} {p.start_time}–{p.end_time}</span> <button onClick={() => delRow('shift_patterns', p.id, setPatterns)}>{t.del}</button></li>)}</ul>
       </section>
 
       <section className="card">
         <h2>{t.jobs}</h2>
-        <p className="note">အချိန်ပိုင်းအလုပ် 2 ခု 3 ခု လုပ်တဲ့သူတွေအတွက် — အလုပ်တစ်ခုချင်းစီ နာမည်နဲ့ တစ်နာရီလုပ်ခ ထည့်ထားလို့ရတယ်။ 7 ရက် cap က အလုပ်အားလုံးပေါင်း တွက်ပေးတယ်။</p>
+        <p className="note">{t.jobsNote}</p>
         <div className="row">
-          <input placeholder="အလုပ်နာမည် (ဥပမာ JCC)" value={jobForm.name} onChange={(e) => setJobForm({ ...jobForm, name: e.target.value })} />
-          <label>တစ်နာရီ ¥<input type="number" value={jobForm.rate} onChange={(e) => setJobForm({ ...jobForm, rate: +e.target.value })} /></label>
-          <label>締め日<select value={jobForm.closing_day} onChange={(e) => setJobForm({ ...jobForm, closing_day: +e.target.value })}>
-            <option value={0}>လကုန်</option><option value={15}>15 ရက်</option><option value={20}>20 ရက်</option><option value={25}>25 ရက်</option>
+          <input placeholder={t.jobName} value={jobForm.name} onChange={(e) => setJobForm({ ...jobForm, name: e.target.value })} />
+          <label>{t.perHour}<input type="number" value={jobForm.rate} onChange={(e) => setJobForm({ ...jobForm, rate: +e.target.value })} /></label>
+          <label>{t.closing}<select value={jobForm.closing_day} onChange={(e) => setJobForm({ ...jobForm, closing_day: +e.target.value })}>
+            <option value={0}>{t.monthEnd}</option><option value={15}>15{t.daySuffix}</option><option value={20}>20{t.daySuffix}</option><option value={25}>25{t.daySuffix}</option>
           </select></label>
-          <button onClick={() => { if (jobForm.name.trim()) { addRow('jobs', { name: jobForm.name.trim(), rate: jobForm.rate, closing_day: jobForm.closing_day }, setJobs); setJobForm({ name: '', rate: 1150, closing_day: 0 }) } }}>အလုပ်ထည့်မယ်</button>
+          <button onClick={() => { if (jobForm.name.trim()) { addRow('jobs', { name: jobForm.name.trim(), rate: jobForm.rate, closing_day: jobForm.closing_day }, setJobs); setJobForm({ name: '', rate: 1150, closing_day: 0 }) } }}>{t.addJob}</button>
         </div>
-        <ul>{jobs.map((j) => <li key={j.id}>{j.name} — ¥{j.rate}/နာရီ · 締め日 {j.closing_day ? j.closing_day + ' ရက်' : 'လကုန်'} {jobs.length > 1 && <button onClick={() => delRow('jobs', j.id, setJobs)}>ဖျက်</button>}</li>)}</ul>
+        <ul>{jobs.map((j) => <li key={j.id}><span>{j.name} — ¥{j.rate}/h · {t.closing} {j.closing_day ? j.closing_day + t.daySuffix : t.monthEnd}</span> {jobs.length > 1 && <button onClick={() => delRow('jobs', j.id, setJobs)}>{t.del}</button>}</li>)}</ul>
       </section>
 
       <section className="card">
         <h2>{t.backup}</h2>
-        {shifts.length > 0 && (!local.get('last_backup', 0) || Date.now() - local.get('last_backup', 0) > 30 * 86400000) && <p className="bad">⚠ Backup မထုတ်တာ ကြာပြီ — အခု ထုတ်သိမ်းထားပါ</p>}
-        <p className="note">ဖုန်းပြောင်းရင် / browser data ရှင်းလိုက်ရင် data ပျောက်နိုင်တယ် — တလတခါ backup ထုတ်သိမ်းထားပါ</p>
-        <p className="note">ဒီ app က အလုပ်ချိန်တွက်ပေးတဲ့ tool ပဲ၊ ဥပဒေနဲ့ ကိုက်ညီကြောင်း အာမမခံဘူး — နောက်ဆုံးစစ်ဆေးမှုက ကိုယ်တိုင်လုပ်ပါ။ နားချိန်က ညချိန်ပြင်ပက အရင်နှုတ်တယ်လို့ ခန့်မှန်းတွက်ထားတယ်။</p>
+        {shifts.length > 0 && (!local.get('last_backup', 0) || Date.now() - local.get('last_backup', 0) > 30 * 86400000) && <p className="bad">{t.backupWarn}</p>}
+        <p className="note">{t.backupNote}</p>
+        <p className="note">{t.disclaimer}</p>
         <div className="row">
-          <button onClick={exportJSON}>Backup ထုတ်မယ် (JSON)</button>
-          <label>Backup ပြန်ထည့်မယ်<input type="file" accept=".json" onChange={importJSON} /></label>
-          <button onClick={exportCSV}>ဒီလ CSV ထုတ်မယ်</button>
+          <button onClick={exportJSON}>{t.exportJson}</button>
+          <label>{t.importJson}<input type="file" accept=".json" onChange={importJSON} /></label>
+          <button onClick={exportCSV}>{t.exportCsv}</button>
         </div>
       </section>
 
       <section className="card">
         <h2>{t.settings}</h2>
-        <label>တစ်နာရီလုပ်ခ ¥<input type="number" value={settings.hourly_rate} onChange={(e) => saveSettings({ ...settings, hourly_rate: +e.target.value })} /></label>
-        <label>ညချိန် အပို %<input type="number" value={settings.late_night_bonus * 100} onChange={(e) => saveSettings({ ...settings, late_night_bonus: +e.target.value / 100 })} /></label>
-        <label><input type="checkbox" checked={!!settings.holiday_mode} onChange={(e) => saveSettings({ ...settings, holiday_mode: e.target.checked })} /> ကျောင်းပိတ်ရက်ရှည် mode (တရက် 8 နာရီ)</label>
-        <label><input type="checkbox" checked={settings.show_cap !== false} onChange={(e) => saveSettings({ ...settings, show_cap: e.target.checked })} /> 28 နာရီ cap တွက်ပြမယ်</label>
-        {settings.show_cap !== false && <label>7 ရက် cap (နာရီ)<input type="number" value={settings.weekly_cap_hours} onChange={(e) => saveSettings({ ...settings, weekly_cap_hours: +e.target.value })} /></label>}
+        <label>{t.hourly}<input type="number" value={settings.hourly_rate} onChange={(e) => saveSettings({ ...settings, hourly_rate: +e.target.value })} /></label>
+        <label>{t.lateBonus}<input type="number" value={settings.late_night_bonus * 100} onChange={(e) => saveSettings({ ...settings, late_night_bonus: +e.target.value / 100 })} /></label>
+        <label><input type="checkbox" checked={!!settings.holiday_mode} onChange={(e) => saveSettings({ ...settings, holiday_mode: e.target.checked })} /> {t.holidayMode}</label>
+        <label><input type="checkbox" checked={settings.show_cap !== false} onChange={(e) => saveSettings({ ...settings, show_cap: e.target.checked })} /> {t.showCap}</label>
+        {settings.show_cap !== false && <label>{t.capHours}<input type="number" value={settings.weekly_cap_hours} onChange={(e) => saveSettings({ ...settings, weekly_cap_hours: +e.target.value })} /></label>}
       </section>
     </div>
   )
