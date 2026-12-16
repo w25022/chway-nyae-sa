@@ -13,3 +13,10 @@ no account needed.
 ## Development
 `npm install` · `npm run dev` · `npm test` (Vitest) · `npm run build`
 Pushes to `main` auto-deploy to GitHub Pages. See docs/ARCHITECTURE.md.
+
+## Limitations
+- Calculator tool only — not a legal compliance guarantee. Term time:
+  28h per rolling 7 days; long school holidays: 8h/day (immigration),
+  40h/week is the Labor Standards Act limit.
+- Break timing is approximated (break assumed outside late-night hours first).
+- Data lives in browser storage: export a JSON backup regularly.
