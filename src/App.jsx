@@ -53,7 +53,7 @@ export default function App() {
   const [y, m] = month.split('-').map(Number)
   const firstDow = new Date(y, m - 1, 1).getDay()
   const daysInMonth = new Date(y, m, 0).getDate()
-  const moveMonth = (d) => { const dt = new Date(y, m - 1 + d, 1); setMonth(dt.toISOString().slice(0, 7)) }
+  const moveMonth = (d) => { const dt = new Date(y, m - 1 + d, 1); setMonth(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`) }
 
 
   return (
