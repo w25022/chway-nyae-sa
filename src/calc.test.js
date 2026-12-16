@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toSec, fmtDur, yen, shiftCalc, payFor, rolling7 } from './calc'
+import { toSec, fmtDur, yen, shiftCalc, payFor, rolling7, periodRange } from './calc'
 
 describe('toSec', () => {
   it('parses HH:MM:SS', () => expect(toSec('17:30:15')).toBe(17*3600+30*60+15))
@@ -46,4 +46,20 @@ describe('rolling7', () => {
   })
   it('open shifts ignored', () => expect(rolling7([{work_date:'2026-12-01',start_time:'09:00:00',end_time:null}]).worst).toBe(0))
   it('empty', () => expect(rolling7([])).toEqual({worst:0,current:0}))
+})
+
+describe('periodRange （締め日）', () => {
+  it('month-end closing', () => expect(periodRange('2026-12', 0)).toEqual({start:'2026-12-01',end:'2026-12-31'}))
+  it('15th closing', () => expect(periodRange('2026-12', 15)).toEqual({start:'2026-11-16',end:'2026-12-15'}))
+  it('20th closing across year', () => expect(periodRange('2027-01', 20)).toEqual({start:'2026-12-21',end:'2027-01-20'}))
+  it('25th closing', () => expect(periodRange('2026-12', 25)).toEqual({start:'2026-11-26',end:'2026-12-25'}))
+})
+describe('QA edge cases', () => {
+  it('overnight with break in late window', () => { const c=shiftCalc('20:00:00','04:00:00',60); expect(c.paid).toBe(7*3600); expect(c.late).toBe(6*3600) })
+  it('break eats non-late first', () => { const c=shiftCalc('17:00:00','23:00:00',60); expect(c.late).toBe(3600) })
+  it('rolling7 worst across month boundary', () => {
+    const day=(d)=>({work_date:d,start_time:'09:00:00',end_time:'13:00:00',break_minutes:0})
+    const shifts=['2026-11-28','2026-11-29','2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04'].map(day)
+    expect(rolling7(shifts).worst).toBe(28*3600)
+  })
 })

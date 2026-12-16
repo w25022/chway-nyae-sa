@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fmtDur, yen, payFor, rolling7, shiftCalc, todayStr, nowTime, toSec } from './calc'
+import { fmtDur, yen, payFor, rolling7, shiftCalc, todayStr, nowTime, toSec, periodRange } from './calc'
 import './App.css'
 
 const local = {
@@ -55,6 +55,9 @@ export default function App() {
   function importJSON(e) {
     const f = e.target.files[0]; if (!f) return
     f.text().then((t) => { try { const d = JSON.parse(t)
+      if (!d || typeof d !== 'object' || (d.shifts && !Array.isArray(d.shifts)) || (d.jobs && !Array.isArray(d.jobs))) throw new Error('invalid')
+      if (!confirm('လက်ရှိ data ကို backup file နဲ့ အစားထိုးမယ်။ ဆက်လုပ်မလား?')) return
+      exportJSON() // safety backup of current data first
       if (d.shifts) { setShifts(d.shifts); local.set('shifts', d.shifts) }
       if (d.jobs) { setJobs(d.jobs); local.set('jobs', d.jobs) }
       if (d.plans) { setPlans(d.plans); local.set('plans', d.plans) }
@@ -63,6 +66,7 @@ export default function App() {
       alert('Backup ပြန်ထည့်ပြီးပြီ ✅')
     } catch { alert('File ဖတ်လို့မရဘူး') } })
   }
+  const csvCell = (v) => { const s = String(v); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s.includes(',') ? '"' + s.replaceAll('"','""') + '"' : s }
   function exportCSV() {
     const rows = [['date','job','start','end','break_min','paid_hours','late_hours','pay_yen']]
     for (const sh of [...monthShifts].sort((a,b)=>a.work_date.localeCompare(b.work_date))) {
@@ -72,7 +76,7 @@ export default function App() {
       rows.push([sh.work_date, jobName(sh.job_id), sh.start_time, sh.end_time, sh.break_minutes||0, (c.paid/3600).toFixed(2), (c.late/3600).toFixed(2), Math.round((c.paid/3600)*rate + (c.late/3600)*rate*settings.late_night_bonus)])
     }
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r=>r.join(',')).join('\n')], { type: 'text/csv' }))
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r=>r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' }))
     a.download = `work-hours-${month}.csv`; a.click(); URL.revokeObjectURL(a.href)
   }
 
@@ -94,9 +98,7 @@ export default function App() {
   const monthByJob = payByJob(monthShifts)
   const monthPay = { paid: monthByJob.reduce((a, x) => a + x.paid, 0), late: monthByJob.reduce((a, x) => a + x.late, 0), pay: monthByJob.reduce((a, x) => a + x.pay, 0) }
   const periodByJob = jobs.filter((j) => j.closing_day).map((j) => {
-    const end = `${month}-${String(j.closing_day).padStart(2, '0')}`
-    const pm = new Date(y0(month), m0(month) - 1, 1)
-    const start = `${pm.getFullYear()}-${String(pm.getMonth() + 1).padStart(2, '0')}-${String(j.closing_day + 1).padStart(2, '0')}`
+    const { start, end } = periodRange(month, j.closing_day)
     const list = shifts.filter((x) => (x.job_id || 'default') === j.id && x.work_date >= start && x.work_date <= end)
     return { job: j, start, end, ...payFor(list, j.rate, settings.late_night_bonus) }
   })
@@ -120,10 +122,11 @@ export default function App() {
 
       <section className="card hero">
         {settings.show_cap !== false && <>
-        <div>ဆက်တိုက် 7 ရက်: <b>{fmtDur(roll.current)}</b> / {capHours}h{settings.holiday_mode ? ' (ကျောင်းပိတ်ရက် mode)' : ''}</div>
+        <div>ဆက်တိုက် 7 ရက်: <b>{fmtDur(roll.current)}</b> / {capHours}h{settings.holiday_mode ? ' (ပိတ်ရက်: တရက် 8h စည်းမျဉ်း)' : ''}</div>
         <div className={roll.current > capSec ? 'bad' : 'good'}>
           {roll.current > capSec ? `⚠ cap ကျော်နေပြီ ${fmtDur(roll.current - capSec)}` : `နောက်ထပ် လုပ်လို့ရသေးတာ ${fmtDur(capSec - roll.current)}`}
         </div>
+        {settings.holiday_mode && (() => { const todayPaid = shifts.filter((x) => x.work_date === todayStr() && x.end_time).reduce((acc, x) => acc + shiftCalc(x.start_time, x.end_time, x.break_minutes || 0).paid, 0); return todayPaid > 8 * 3600 ? <div className="bad">⚠ ဒီနေ့ {fmtDur(todayPaid)} — ပိတ်ရက် တရက် 8 နာရီ ကျော်နေပြီ</div> : <div className="good">ဒီနေ့ {fmtDur(todayPaid)} / 8h</div> })()}
         {projectedRoll.worst > capSec && <div className="bad">⚠ ကြိုထည့်ထားတဲ့ shift တွေအတိုင်းဆို 7 ရက် cap ကျော်မယ် ({fmtDur(projectedRoll.worst)})</div>}
         </>}
         <div className="clock">{now.toTimeString().slice(0, 8)}</div>
@@ -243,7 +246,7 @@ export default function App() {
         <h2>{t.settings}</h2>
         <label>တစ်နာရီလုပ်ခ ¥<input type="number" value={settings.hourly_rate} onChange={(e) => saveSettings({ ...settings, hourly_rate: +e.target.value })} /></label>
         <label>ညချိန် အပို %<input type="number" value={settings.late_night_bonus * 100} onChange={(e) => saveSettings({ ...settings, late_night_bonus: +e.target.value / 100 })} /></label>
-        <label><input type="checkbox" checked={!!settings.holiday_mode} onChange={(e) => saveSettings({ ...settings, holiday_mode: e.target.checked })} /> ကျောင်းပိတ်ရက်ရှည် mode (တပတ် 40 နာရီ)</label>
+        <label><input type="checkbox" checked={!!settings.holiday_mode} onChange={(e) => saveSettings({ ...settings, holiday_mode: e.target.checked })} /> ကျောင်းပိတ်ရက်ရှည် mode (တရက် 8 နာရီ)</label>
         <label><input type="checkbox" checked={settings.show_cap !== false} onChange={(e) => saveSettings({ ...settings, show_cap: e.target.checked })} /> 28 နာရီ cap တွက်ပြမယ်</label>
         {settings.show_cap !== false && <label>7 ရက် cap (နာရီ)<input type="number" value={settings.weekly_cap_hours} onChange={(e) => saveSettings({ ...settings, weekly_cap_hours: +e.target.value })} /></label>}
       </section>

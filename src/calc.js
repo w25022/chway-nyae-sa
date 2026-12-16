@@ -66,3 +66,12 @@ export function rolling7(shifts) {
 const localDateStr = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 export const todayStr = () => new Date().toLocaleDateString('en-CA')
 export const nowTime = () => new Date().toTimeString().slice(0, 8)
+
+// Salary closing-date period for a given month 'YYYY-MM' and closing day (0 = month end).
+export function periodRange(month, closingDay) {
+  if (!closingDay) return { start: month + '-01', end: month + '-31' }
+  const y = +month.slice(0, 4), m = +month.slice(5, 7)
+  const pm = new Date(y, m - 2, 1)
+  const start = `${pm.getFullYear()}-${String(pm.getMonth() + 1).padStart(2, '0')}-${String(closingDay + 1).padStart(2, '0')}`
+  return { start, end: `${month}-${String(closingDay).padStart(2, '0')}` }
+}
