@@ -29,7 +29,7 @@ const T = {
     forgot: '⚠ အလုပ်ပြီး နှိပ်ဖို့ မေ့နေလား? 12 နာရီကျော်ပြီ',
     start: 'အလုပ်စပြီ', end: 'အလုပ်ပြီးပြီ', manual: 'Shift ကိုယ်တိုင်ထည့်ရန်',
     breakMin: 'နားချိန်(မိနစ်)', break: 'နားချိန်', add: 'ထည့်မယ်', saveEdit: 'ပြင်ပြီးသိမ်းမယ်',
-    cancel: 'မပြင်တော့ဘူး', duration: 'ကြာချိန်', working: 'လုပ်နေဆဲ', edit: 'ပြင်', del: 'ဖျက်', delJobConfirm: 'ဒီအလုပ်ကို ဖျက်မှာ သေချာလား? မှတ်ထားတဲ့ အချိန်တွေတော့ ကျန်နေမယ်။', delConfirm: 'ဖျက်မှာ သေချာလား?', light: 'အလင်း', dark: 'အမှောင်', invalid: 'ရက်စွဲ/အချိန် မှန်အောင် ထည့်ပါ',
+    cancel: 'မပြင်တော့ဘူး', duration: 'ကြာချိန်', working: 'လုပ်နေဆဲ', edit: 'ပြင်', del: 'ဖျက်', delJobConfirm: 'ဒီအလုပ်ကို ဖျက်မှာ သေချာလား? မှတ်ထားတဲ့ အချိန်တွေတော့ ကျန်နေမယ်။', delConfirm: 'ဖျက်မှာ သေချာလား?', light: 'အလင်း', dark: 'အမှောင်', refresh: 'အသစ်ပြန်တင်မယ်', invalid: 'ရက်စွဲ/အချိန် မှန်အောင် ထည့်ပါ',
     total: 'စုစုပေါင်း', workDays: 'အလုပ်ရက်', days: 'ရက်', late: 'ညချိန်', estPay: 'ခန့်မှန်းလစာ',
     withPlans: 'ကြိုထည့်ထားတာပါ ပေါင်းရင်', planAdd: 'ကြိုထည့်ရန်', planShift: 'Shift ကြိုထည့်မယ်',
     dayOff: 'နားချင်တဲ့ရက်', dayOffShort: 'နား', defaultJob: 'အလုပ် 1', save: 'သိမ်းမယ်', doneRecord: 'လုပ်ပြီးပြီ — မှတ်မယ်',
@@ -55,7 +55,7 @@ const T = {
     forgot: '⚠ 退勤を押し忘れていませんか? 12時間を超えています',
     start: '出勤', end: '退勤', manual: 'シフトを手入力',
     breakMin: '休憩(分)', break: '休憩', add: '追加', saveEdit: '修正を保存',
-    cancel: 'キャンセル', duration: '勤務時間', working: '勤務中', edit: '修正', del: '削除', delJobConfirm: 'この勤務先を削除しますか？記録済みの時間は残ります。', delConfirm: '削除しますか？', light: 'ライト', dark: 'ダーク', invalid: '日付と時間を正しく入力してください',
+    cancel: 'キャンセル', duration: '勤務時間', working: '勤務中', edit: '修正', del: '削除', delJobConfirm: 'この勤務先を削除しますか？記録済みの時間は残ります。', delConfirm: '削除しますか？', light: 'ライト', dark: 'ダーク', refresh: '更新', invalid: '日付と時間を正しく入力してください',
     total: '合計', workDays: '勤務日数', days: '日', late: '深夜', estPay: '給与見込み',
     withPlans: '予定を含めると', planAdd: '予定を追加', planShift: 'シフト予定',
     dayOff: '休み希望', dayOffShort: '休み', defaultJob: '勤務先1', save: '保存', doneRecord: '勤務済みとして記録',
@@ -81,7 +81,7 @@ const T = {
     forgot: '⚠ Forgot to clock out? Over 12 hours open',
     start: 'Clock In', end: 'Clock Out', manual: 'Add Shift Manually',
     breakMin: 'Break (min)', break: 'Break', add: 'Add', saveEdit: 'Save Edit',
-    cancel: 'Cancel', duration: 'Duration', working: 'working', edit: 'Edit', del: 'Delete', delJobConfirm: 'Delete this job? Recorded shifts will stay.', delConfirm: 'Delete this?', light: 'Light', dark: 'Dark', invalid: 'Enter a valid date and time',
+    cancel: 'Cancel', duration: 'Duration', working: 'working', edit: 'Edit', del: 'Delete', delJobConfirm: 'Delete this job? Recorded shifts will stay.', delConfirm: 'Delete this?', light: 'Light', dark: 'Dark', refresh: 'Refresh', invalid: 'Enter a valid date and time',
     total: 'Total', workDays: 'Work days', days: 'days', late: 'Late-night', estPay: 'Est. pay',
     withPlans: 'Including planned', planAdd: 'Add plan', planShift: 'Plan shift',
     dayOff: 'Day off request', dayOffShort: 'Off', defaultJob: 'Job 1', save: 'Save', doneRecord: 'Done — record it',
@@ -104,6 +104,35 @@ const T = {
 export default function App() {
   const [lang, setLang] = useState(() => local.get('lang', 'my'))
   const [theme, setTheme] = useState(() => local.get('theme', 'dark'))
+  const [refreshing, setRefreshing] = useState(false)
+  // Clear Cache Storage + check for a SW update, then reload. localStorage
+  // (shifts/jobs/settings) is never touched, so user data survives.
+  async function refreshApp() {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      if (navigator.onLine) {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration().catch(() => null)
+          if (reg) {
+            await Promise.race([reg.update().catch(() => {}), new Promise((r) => setTimeout(r, 3000))])
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+              await Promise.race([
+                new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })),
+                new Promise((r) => setTimeout(r, 1000)),
+              ])
+            }
+          }
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys().catch(() => [])
+          await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)))
+        }
+      }
+    } catch { /* no SW / offline / blocked: fall through to plain reload */ }
+    window.location.reload()
+  }
   useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.lang = lang === 'my' ? 'my' : lang; local.set('theme', theme) }, [theme, lang])
   const t = T[lang] || T.my
   const setLanguage = (l) => { setLang(l); local.set('lang', l) }
@@ -225,6 +254,7 @@ export default function App() {
       ))}</div>
       <div className="row">
         <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀️ ' + t.light : '🌙 ' + t.dark}</button>
+        <button onClick={refreshApp} disabled={refreshing} aria-label={t.refresh} title={t.refresh}>{refreshing ? '↻ …' : '↻ ' + t.refresh}</button>
       </div>
       <p className="note">{t.note}</p>
 
