@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fmtDur, yen, payFor, rolling7, shiftCalc, calcShift, paidOnDate, todayStr, nowTime, periodRange } from './calc'
+import { fmtDur, yen, payFor, rolling7, shiftCalc, calcShift, paidOnDate, todayStr, nowTime } from './calc'
 import './App.css'
 
 const local = {
@@ -34,10 +34,8 @@ const T = {
     withPlans: 'ကြိုထည့်ထားတာပါ ပေါင်းရင်', planAdd: 'ကြိုထည့်ရန်', planShift: 'Shift ကြိုထည့်မယ်',
     dayOff: 'နားချင်တဲ့ရက်', dayOffShort: 'နား', defaultJob: 'အလုပ် 1', save: 'သိမ်းမယ်', doneRecord: 'လုပ်ပြီးပြီ — မှတ်မယ်',
     noShiftsDay: 'ဒီရက်မှာ shift မရှိဘူး', noPlansDay: 'ဒီရက်မှာ ကြိုထည့်ထားတာ မရှိဘူး',
-    patterns: 'Shift ပုံစံများ', patName: 'နာမည် (ဥပမာ ညဆိုင်း)',
     jobs: 'အလုပ်များ', jobsNote: 'အချိန်ပိုင်းအလုပ် 2 ခု 3 ခု လုပ်တဲ့သူတွေအတွက် — အလုပ်တစ်ခုချင်းစီ နာမည်နဲ့ တစ်နာရီလုပ်ခ ထည့်ထားလို့ရတယ်။ 7 ရက် cap က အလုပ်အားလုံးပေါင်း တွက်ပေးတယ်။',
     jobName: 'အလုပ်နာမည်', perHour: 'တစ်နာရီ ¥', addJob: 'အလုပ်ထည့်မယ်',
-    closing: 'လစာပိတ်ရက်', monthEnd: 'လကုန်', daySuffix: ' ရက်', period: 'လစာကာလ',
     backup: 'Backup', backupWarn: '⚠ Backup မထုတ်တာ ကြာပြီ — အခု ထုတ်သိမ်းထားပါ',
     backupNote: 'ဖုန်းပြောင်းရင် / browser data ရှင်းလိုက်ရင် data ပျောက်နိုင်တယ် — တလတခါ backup ထုတ်သိမ်းထားပါ',
     disclaimer: 'ဒီ app က အလုပ်ချိန်တွက်ပေးတဲ့ tool ပဲ၊ ဥပဒေနဲ့ ကိုက်ညီကြောင်း အာမမခံဘူး — နောက်ဆုံးစစ်ဆေးမှုက ကိုယ်တိုင်လုပ်ပါ။ နားချိန်က ညချိန်ပြင်ပက အရင်နှုတ်တယ်လို့ ခန့်မှန်းတွက်ထားတယ်။',
@@ -62,10 +60,8 @@ const T = {
     withPlans: '予定を含めると', planAdd: '予定を追加', planShift: 'シフト予定',
     dayOff: '休み希望', dayOffShort: '休み', defaultJob: '勤務先1', save: '保存', doneRecord: '勤務済みとして記録',
     noShiftsDay: 'この日のシフトはありません', noPlansDay: 'この日の予定はありません',
-    patterns: 'シフトパターン', patName: '名前 (例: 夜勤)',
     jobs: '勤務先', jobsNote: '複数のバイトをしている人向け — 勤務先ごとに名前と時給を設定できます。7日間の上限は全勤務先の合計で計算します。',
     jobName: '勤務先名', perHour: '時給 ¥', addJob: '勤務先を追加',
-    closing: '締め日', monthEnd: '月末', daySuffix: '日', period: '締め期間',
     backup: 'バックアップ', backupWarn: '⚠ バックアップが古いです — 今すぐ保存してください',
     backupNote: '機種変更やブラウザデータ削除でデータが消える可能性があります — 月1回バックアップしてください',
     disclaimer: 'このアプリは勤務時間の計算ツールであり、法令遵守を保証するものではありません。休憩は深夜時間外から先に差し引く近似計算です。',
@@ -90,10 +86,8 @@ const T = {
     withPlans: 'Including planned', planAdd: 'Add plan', planShift: 'Plan shift',
     dayOff: 'Day off request', dayOffShort: 'Off', defaultJob: 'Job 1', save: 'Save', doneRecord: 'Done — record it',
     noShiftsDay: 'No shifts on this day', noPlansDay: 'No plans on this day',
-    patterns: 'Shift Patterns', patName: 'Name (e.g. Night shift)',
     jobs: 'Jobs', jobsNote: 'For people with 2–3 part-time jobs — set a name and hourly rate per job. The 7-day cap sums all jobs.',
     jobName: 'Job name', perHour: 'Per hour ¥', addJob: 'Add Job',
-    closing: 'Closing day', monthEnd: 'Month end', daySuffix: '', period: 'Period',
     backup: 'Backup', backupWarn: '⚠ Backup is old — export one now',
     backupNote: 'Changing phones or clearing browser data can erase everything — export a backup monthly',
     disclaimer: 'Calculator tool only — not a legal compliance guarantee. Breaks are approximated as taken outside late-night hours first.',
@@ -117,7 +111,7 @@ export default function App() {
   const [patterns, setPatterns] = useState(() => cleanPatterns(local.get('patterns', [])))
   const [plans, setPlans] = useState(() => cleanPlans(local.get('plans', [])))
   const [jobs, setJobs] = useState(() => { const j = cleanJobs(local.get('jobs', null)); return local.get('jobs', null) === null ? [{ id: 'default', name: 'Job 1', rate: 1150, closing_day: 0 }] : j })
-  const [jobForm, setJobForm] = useState({ name: '', rate: 1150, closing_day: 0 })
+  const [jobForm, setJobForm] = useState({ name: '', rate: 1150 })
   const [clockJob, setClockJob] = useState('default')
   const [editId, setEditId] = useState(null)
   const [editJobId, setEditJobId] = useState(null)
@@ -125,7 +119,6 @@ export default function App() {
   const [month, setMonth] = useState(todayStr().slice(0, 7))
   const [now, setNow] = useState(new Date())
   const [form, setForm] = useState({ work_date: todayStr(), start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
-  const [pat, setPat] = useState({ name: '', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0 })
   const [planDay, setPlanDay] = useState(null)
   const [selectedDay, setSelectedDay] = useState(todayStr())
   const [planForm, setPlanForm] = useState({ kind: 'shift', start_time: '17:00:00', end_time: '22:00:00', break_minutes: 0, job_id: 'default' })
@@ -207,11 +200,6 @@ export default function App() {
   }
   const monthByJob = payByJob(monthShifts)
   const monthPay = { paid: monthByJob.reduce((a, x) => a + x.paid, 0), late: monthByJob.reduce((a, x) => a + x.late, 0), pay: monthByJob.reduce((a, x) => a + x.pay, 0) }
-  const periodByJob = jobs.filter((j) => j.closing_day).map((j) => {
-    const { start, end } = periodRange(month, j.closing_day)
-    const list = shifts.filter((x) => (x.job_id || 'default') === j.id && x.work_date >= start && x.work_date <= end)
-    return { job: j, start, end, ...payFor(list, j.rate, settings.late_night_bonus) }
-  })
   const monthPlans = plans.filter((p) => p.plan_date.startsWith(month))
   const dayShifts = shifts.filter((s) => s.work_date === selectedDay)
   const dayPlans = plans.filter((p) => p.plan_date === selectedDay)
@@ -289,7 +277,6 @@ export default function App() {
         <div className="row"><button onClick={() => moveMonth(-1)}>◀</button><h2 style={{ margin: 0 }}>{month}</h2><button onClick={() => moveMonth(1)}>▶</button></div>
         <p>{t.total} {fmtDur(monthPay.paid)} · {t.workDays} {new Set(monthShifts.map((s) => s.work_date)).size} {t.days} · {t.late} {fmtDur(monthPay.late)} · {t.estPay} <b>{yen(monthPay.pay)}</b></p>
         {monthByJob.length > 1 && monthByJob.map((x) => <p key={x.job.id}>• {displayJobName(x.job.name)}: {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
-        {periodByJob.map((x) => <p key={x.job.id}>• {displayJobName(x.job.name)} {t.period} ({x.start} ～ {x.end}): {fmtDur(x.paid)} · {yen(x.pay)}</p>)}
         <p>{t.withPlans}: {fmtDur(projected.paid)} · {yen(projected.pay)} · {t.dayOff} {monthPlans.filter((p) => p.kind === 'day_off').length} {t.days}</p>
         <div className="cal">
           {t.dow.map((d) => <div key={d} className="dow">{d}</div>)}
@@ -316,7 +303,6 @@ export default function App() {
                 <input type="time" step="1" value={planForm.start_time} onChange={(e) => setPlanForm({ ...planForm, start_time: e.target.value })} />
                 <input type="time" step="1" value={planForm.end_time} onChange={(e) => setPlanForm({ ...planForm, end_time: e.target.value })} />
                 <label>{t.break}<input type="number" min="0" value={planForm.break_minutes} onChange={(e) => setPlanForm({ ...planForm, break_minutes: +e.target.value })} /></label>
-                {patterns.map((p) => <button key={p.id} onClick={() => setPlanForm({ ...planForm, start_time: p.start_time, end_time: p.end_time, break_minutes: p.break_minutes })}>{p.name}</button>)}
               </>}
               <button onClick={async () => { if (planForm.kind === 'shift' && (!isTime(planForm.start_time) || !isTime(planForm.end_time))) return alert(t.invalid); if (planForm.kind === 'shift' && planForm.start_time === planForm.end_time && !confirm(t.confirm24)) return; const rest = plans.filter((x) => x.plan_date !== planDay); const row = { plan_date: planDay, ...planForm, break_minutes: Math.max(0, num(planForm.break_minutes)), job_id: validJobId(planForm.job_id), id: uid() }; const n = [...rest, row]; setPlans(n); local.set('plans', n); setPlanDay(null) }}>{t.save}</button>
             </div>
@@ -332,30 +318,15 @@ export default function App() {
       </section>
 
       <section className="card">
-        <h2>{t.patterns}</h2>
-        <div className="row">
-          <input placeholder={t.patName} value={pat.name} onChange={(e) => setPat({ ...pat, name: e.target.value })} />
-          <input type="time" step="1" value={pat.start_time} onChange={(e) => setPat({ ...pat, start_time: e.target.value })} />
-          <input type="time" step="1" value={pat.end_time} onChange={(e) => setPat({ ...pat, end_time: e.target.value })} />
-          <label>{t.break}<input type="number" min="0" value={pat.break_minutes} onChange={(e) => setPat({ ...pat, break_minutes: +e.target.value })} /></label>
-          <button onClick={() => { if (!pat.name.trim() || !isTime(pat.start_time) || !isTime(pat.end_time)) return alert(t.invalid); addRow('shift_patterns', { ...pat, name: pat.name.trim(), break_minutes: Math.max(0, num(pat.break_minutes)) }, setPatterns); setPat({ ...pat, name: '' }) }}>{t.save}</button>
-        </div>
-        <ul>{patterns.map((p) => <li key={p.id}><span>{p.name} {p.start_time}–{p.end_time}</span> <button onClick={() => confirm(t.delConfirm) && delRow('shift_patterns', p.id, setPatterns)}>{t.del}</button></li>)}</ul>
-      </section>
-
-      <section className="card">
         <h2>{t.jobs}</h2>
         <p className="note">{t.jobsNote}</p>
         <div className="row">
           <input placeholder={t.jobName} value={jobForm.name} onChange={(e) => setJobForm({ ...jobForm, name: e.target.value })} />
           <label>{t.perHour}<input type="number" min="0" value={jobForm.rate} onChange={(e) => setJobForm({ ...jobForm, rate: +e.target.value })} /></label>
-          <label>{t.closing}<select value={jobForm.closing_day} onChange={(e) => setJobForm({ ...jobForm, closing_day: +e.target.value })}>
-            <option value={0}>{t.monthEnd}</option><option value={15}>15{t.daySuffix}</option><option value={20}>20{t.daySuffix}</option><option value={25}>25{t.daySuffix}</option>
-          </select></label>
-          <button onClick={() => { if (!jobForm.name.trim()) return; const v = { name: jobForm.name.trim(), rate: Math.max(0, num(jobForm.rate)), closing_day: jobForm.closing_day }; if (editJobId) { setJobs((l) => { const n = l.map((x) => x.id === editJobId ? { ...x, ...v } : x); local.set('jobs', n); return n }); setEditJobId(null) } else addRow('jobs', v, setJobs); setJobForm({ name: '', rate: 1150, closing_day: 0 }) }}>{editJobId ? t.saveEdit : t.addJob}</button>
-          {editJobId && <button onClick={() => { setEditJobId(null); setJobForm({ name: '', rate: 1150, closing_day: 0 }) }}>{t.cancel}</button>}
+          <button onClick={() => { if (!jobForm.name.trim()) return; const v = { name: jobForm.name.trim(), rate: Math.max(0, num(jobForm.rate)) }; if (editJobId) { setJobs((l) => { const n = l.map((x) => x.id === editJobId ? { ...x, ...v } : x); local.set('jobs', n); return n }); setEditJobId(null) } else addRow('jobs', v, setJobs); setJobForm({ name: '', rate: 1150 }) }}>{editJobId ? t.saveEdit : t.addJob}</button>
+          {editJobId && <button onClick={() => { setEditJobId(null); setJobForm({ name: '', rate: 1150 }) }}>{t.cancel}</button>}
         </div>
-        <ul>{jobs.map((j) => <li key={j.id}><span>{displayJobName(j.name)} — ¥{j.rate}/h · {t.closing} {j.closing_day ? j.closing_day + t.daySuffix : t.monthEnd}</span> <button onClick={() => { setEditJobId(j.id); setJobForm({ name: j.name, rate: j.rate, closing_day: j.closing_day || 0 }) }}>{t.edit}</button> <button onClick={() => { if (confirm(t.delJobConfirm)) delRow('jobs', j.id, setJobs) }}>{t.del}</button></li>)}</ul>
+        <ul>{jobs.map((j) => <li key={j.id}><span>{displayJobName(j.name)} — ¥{j.rate}/h</span> <button onClick={() => { setEditJobId(j.id); setJobForm({ name: j.name, rate: j.rate }) }}>{t.edit}</button> <button onClick={() => { if (confirm(t.delJobConfirm)) delRow('jobs', j.id, setJobs) }}>{t.del}</button></li>)}</ul>
       </section>
 
       <section className="card">
