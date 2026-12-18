@@ -140,7 +140,8 @@ export default function App() {
   const [patterns, setPatterns] = useState(() => cleanPatterns(local.get('patterns', [])))
   const [plans, setPlans] = useState(() => cleanPlans(local.get('plans', [])))
   const [jobs, setJobs] = useState(() => { const j = cleanJobs(local.get('jobs', null)); return local.get('jobs', null) === null ? [{ id: 'default', name: 'Job 1', rate: 1150, closing_day: 0 }] : j })
-  const [jobForm, setJobForm] = useState({ name: '', rate: 1150 })
+  const [jobForm, setJobForm] = useState({ name: '', rate: '' })
+  const [hourlyDraft, setHourlyDraft] = useState(null)
   const [clockJob, setClockJob] = useState('default')
   const [editId, setEditId] = useState(null)
   const [editJobId, setEditJobId] = useState(null)
@@ -352,9 +353,9 @@ export default function App() {
         <p className="note">{t.jobsNote}</p>
         <div className="row">
           <input placeholder={t.jobName} value={jobForm.name} onChange={(e) => setJobForm({ ...jobForm, name: e.target.value })} />
-          <label>{t.perHour}<input type="number" min="0" value={jobForm.rate} onChange={(e) => setJobForm({ ...jobForm, rate: +e.target.value })} /></label>
-          <button onClick={() => { if (!jobForm.name.trim()) return; const v = { name: jobForm.name.trim(), rate: Math.max(0, num(jobForm.rate)) }; if (editJobId) { setJobs((l) => { const n = l.map((x) => x.id === editJobId ? { ...x, ...v } : x); local.set('jobs', n); return n }); setEditJobId(null) } else addRow('jobs', v, setJobs); setJobForm({ name: '', rate: 1150 }) }}>{editJobId ? t.saveEdit : t.addJob}</button>
-          {editJobId && <button onClick={() => { setEditJobId(null); setJobForm({ name: '', rate: 1150 }) }}>{t.cancel}</button>}
+          <label>{t.perHour}<input type="number" min="0" inputMode="numeric" placeholder="1150" value={jobForm.rate === 0 ? '' : jobForm.rate} onFocus={(e) => e.target.select()} onChange={(e) => setJobForm({ ...jobForm, rate: e.target.value })} /></label>
+          <button onClick={() => { if (!jobForm.name.trim()) return; const v = { name: jobForm.name.trim(), rate: Math.max(0, num(jobForm.rate)) }; if (editJobId) { setJobs((l) => { const n = l.map((x) => x.id === editJobId ? { ...x, ...v } : x); local.set('jobs', n); return n }); setEditJobId(null) } else addRow('jobs', v, setJobs); setJobForm({ name: '', rate: '' }) }}>{editJobId ? t.saveEdit : t.addJob}</button>
+          {editJobId && <button onClick={() => { setEditJobId(null); setJobForm({ name: '', rate: '' }) }}>{t.cancel}</button>}
         </div>
         <ul>{jobs.map((j) => <li key={j.id}><span>{displayJobName(j.name)} — ¥{j.rate}/h</span> <button onClick={() => { setEditJobId(j.id); setJobForm({ name: j.name, rate: j.rate }) }}>{t.edit}</button> <button onClick={() => { if (confirm(t.delJobConfirm)) delRow('jobs', j.id, setJobs) }}>{t.del}</button></li>)}</ul>
       </section>
@@ -373,7 +374,7 @@ export default function App() {
 
       <section className="card">
         <h2>{t.settings}</h2>
-        <label>{t.hourly}<input type="number" min="0" value={settings.hourly_rate} onChange={(e) => { const v = Math.max(0, num(e.target.value)); saveSettings({ ...settings, hourly_rate: v }); setJobs((l) => { const n = l.map((j) => j.id === 'default' ? { ...j, rate: v } : j); local.set('jobs', n); return n }) }} /></label>
+        <label>{t.hourly}<input type="number" min="0" inputMode="numeric" placeholder="1150" value={hourlyDraft ?? (settings.hourly_rate || '')} onFocus={(e) => e.target.select()} onBlur={() => setHourlyDraft(null)} onChange={(e) => { setHourlyDraft(e.target.value); if (e.target.value === '') return; const v = Math.max(0, num(e.target.value)); saveSettings({ ...settings, hourly_rate: v }); setJobs((l) => { const n = l.map((j) => j.id === 'default' ? { ...j, rate: v } : j); local.set('jobs', n); return n }) }} /></label>
         <label>{t.lateBonus}<input type="number" value={settings.late_night_bonus * 100} onChange={(e) => saveSettings({ ...settings, late_night_bonus: Math.max(0, num(e.target.value)) / 100 })} /></label>
         <label><input type="checkbox" checked={!!settings.holiday_mode} onChange={(e) => saveSettings({ ...settings, holiday_mode: e.target.checked })} /> {t.holidayMode}</label>
         <label><input type="checkbox" checked={settings.show_cap !== false} onChange={(e) => saveSettings({ ...settings, show_cap: e.target.checked })} /> {t.showCap}</label>
